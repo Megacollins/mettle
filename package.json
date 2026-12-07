@@ -10,6 +10,7 @@
     "lint": "eslint",
     "probe": "node --env-file=.env.local scripts/probe-cmc.mjs",
     "test": "vitest run",
+    "e2e": "playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "seed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed.ts"
   },
@@ -25,6 +26,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
     "@types/react": "^19",
