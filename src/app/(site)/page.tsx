@@ -12,7 +12,10 @@ import { formatChange, formatDate, formatLarge, formatMonth, formatShare } from 
 
 export const dynamic = "force-dynamic";
 
-const orNull = <T,>(p: Promise<T>) => p.catch(() => null);
+/** Every section here is optional: one that fails, or takes too long, is left out. */
+const PATIENCE = 6000;
+const orNull = <T,>(p: Promise<T>) =>
+  Promise.race([p.catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), PATIENCE))]);
 
 interface Story {
   mover: Mover;
@@ -41,7 +44,7 @@ export default async function Home() {
   // If CMC has been out of reach for a day, say which week "this week" was.
   // eslint-disable-next-line react-hooks/purity
   const asOf = movers && Date.now() - movers.at > DAY_MS ? formatDate(movers.at) : null;
-  const story = movers && (await leadStory(movers.up));
+  const story = movers && (await orNull(leadStory(movers.up)));
 
   return (
     <PageMotion>
