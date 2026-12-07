@@ -4,10 +4,11 @@ import { PageMotion, Reveal } from "@/components/motion";
 import { SampleSection } from "@/components/sample";
 import { Search } from "@/components/search";
 import { getDaily, getMarket, getMood, getMovers, type Mover } from "@/lib/cmc/coins";
+import { DAY_MS } from "@/lib/engine/rules";
 import { fallFacts, type FallFacts } from "@/lib/engine/stats";
 import type { Candle } from "@/lib/engine/types";
 import { getSample } from "@/lib/sample";
-import { formatChange, formatLarge, formatMonth, formatShare } from "@/lib/format";
+import { formatChange, formatDate, formatLarge, formatMonth, formatShare } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,9 @@ export default async function Home() {
     orNull(getMarket()),
     orNull(getSample()),
   ]);
+  // If CMC has been out of reach for a day, say which week "this week" was.
+  // eslint-disable-next-line react-hooks/purity
+  const asOf = movers && Date.now() - movers.at > DAY_MS ? formatDate(movers.at) : null;
   const story = movers && (await leadStory(movers.up));
 
   return (
@@ -57,7 +61,7 @@ export default async function Home() {
           {movers && (
             <aside className="lg:pt-3">
               <h2 className="text-title">Tempting this week</h2>
-              <p className="mt-1 text-note text-ink-faint">Biggest 7-day rises among the 250 largest coins</p>
+              <p className="mt-1 text-note text-ink-faint">Biggest 7-day rises among the 250 largest coins{asOf && `, as of ${asOf}`}</p>
               <ol className="mt-4">
                 {movers.up.map((m) => (
                   <li key={m.id} className="border-t border-rule">
@@ -73,7 +77,7 @@ export default async function Home() {
           )}
         </section>
 
-        {story && <LeadStory {...story} />}
+        {story && <LeadStory {...story} asOf={asOf} />}
 
         <Reveal className="mt-20 grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
           <h2 className="text-title">What happens here</h2>
@@ -107,11 +111,11 @@ export default async function Home() {
   );
 }
 
-function LeadStory({ mover, candles, facts: { worst } }: Story) {
+function LeadStory({ mover, candles, facts: { worst }, asOf }: Story & { asOf: string | null }) {
   return (
     <Reveal className="mt-20">
       <h2 className="max-w-[38ch] text-title">
-        {mover.name} is up {formatShare(mover.change7d)} this week. Within the past year it also lost{" "}
+        {mover.name} {asOf ? "was" : "is"} up {formatShare(mover.change7d)} {asOf ? `in the week to ${asOf}` : "this week"}. Within the past year it also lost{" "}
         {formatShare(worst.depth)}.
       </h2>
       <p className="mt-2 text-note text-ink-faint">Daily closing price in US dollars, since {formatMonth(candles[0].t)}</p>

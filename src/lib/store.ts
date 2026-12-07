@@ -80,9 +80,10 @@ const RECENT = 60 * 60_000;
 
 /**
  * Returns a value younger than `ttl`, fetching if needed. If the fetch fails, an old value beats
- * none. If it is merely slow and we hold a recent value, that is served while the fetch finishes.
+ * none, unless it is older than `keep`. If it is merely slow and we hold a recent value, that is
+ * served while the fetch finishes.
  */
-export async function cached<T>(key: string, ttl: number, fetcher: () => Promise<T>): Promise<T> {
+export async function cached<T>(key: string, ttl: number, fetcher: () => Promise<T>, keep = Infinity): Promise<T> {
   let hit = await readCache<T>(key);
   const age = () => (hit ? Date.now() - hit.at : Infinity);
   if (hit && age() >= ttl) {
@@ -99,7 +100,7 @@ export async function cached<T>(key: string, ttl: number, fetcher: () => Promise
       await writeCache(key, value);
       return value;
     } catch (error) {
-      if (!stored) throw error;
+      if (!stored || Date.now() - stored.at > keep) throw error;
       console.error(`Serving stored ${key}:`, (error as Error).message);
       return stored.value;
     }

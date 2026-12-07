@@ -160,7 +160,7 @@ export interface Mover {
 }
 
 /** The week's biggest risers and fallers among the 250 largest coins: where FOMO is coming from. */
-export function getMovers(): Promise<{ up: Mover[]; down: Mover[] }> {
+export function getMovers(): Promise<{ up: Mover[]; down: Mover[]; at: number }> {
   return cached("movers", 15 * MINUTE, async () => {
     const rows = await cmcGet<RawQuoteRow[]>("/v3/cryptocurrency/listings/latest", { limit: 250 });
     const movers = rows.flatMap((r): Mover[] => {
@@ -170,7 +170,7 @@ export function getMovers(): Promise<{ up: Mover[]; down: Mover[] }> {
       return [{ id: r.id, name: r.name, symbol: r.symbol, slug: r.slug, rank: r.cmc_rank, change7d }];
     });
     movers.sort((a, b) => b.change7d - a.change7d);
-    return { up: movers.slice(0, 6), down: movers.slice(-6).reverse() };
+    return { up: movers.slice(0, 6), down: movers.slice(-6).reverse(), at: Date.now() };
   });
 }
 
@@ -185,7 +185,7 @@ export function getMood(): Promise<Mood> {
   return cached("mood", 15 * MINUTE, async () => {
     const r = await cmcGet<{ value: number; value_classification: string }>("/v3/fear-and-greed/latest");
     return { value: r.value, label: r.value_classification };
-  });
+  }, DAY_MS); // shown as today's, so never an older one
 }
 
 /** Fear & Greed for each UTC day, keyed by day start in ms. One credit covers 500 days. */
@@ -213,7 +213,7 @@ export function getMarket(): Promise<Market> {
     }>("/v1/global-metrics/quotes/latest");
     const usd = r.quote.USD;
     return { cap: usd.total_market_cap, change24h: usd.total_market_cap_yesterday_percentage_change / 100 };
-  });
+  }, DAY_MS);
 }
 
 // ---------------------------------------------------------------- daily history
