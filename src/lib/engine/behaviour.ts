@@ -75,6 +75,15 @@ export function deepestHeld(candles: Candle[], sim: Simulation) {
   return best;
 }
 
+/** Whether a sharp fall came while the user held any coins, whatever they did about it. */
+export function facedSharpFall(candles: Candle[], sim: Simulation): boolean {
+  let high = 0;
+  return sim.held.some((qty, i) => {
+    high = qty > 0 ? Math.max(high, candles[i].c) : 0;
+    return high > 0 && 1 - candles[i].c / high >= BEHAVIOUR.panicDrop;
+  });
+}
+
 export const isOvertraded = (trades: number, practiceDays: number) =>
   trades >= BEHAVIOUR.minTrades && trades > practiceDays / BEHAVIOUR.daysPerTrade;
 

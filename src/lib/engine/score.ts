@@ -1,5 +1,5 @@
-import { deepestHeld, isChase, isPanicSale } from "./behaviour";
-import { BEHAVIOUR, SCORE, START_CASH } from "./rules";
+import { facedSharpFall, isChase, isPanicSale } from "./behaviour";
+import { SCORE, START_CASH } from "./rules";
 import type { Simulation } from "./simulate";
 import type { Candle } from "./types";
 
@@ -26,7 +26,7 @@ export function mettleScore(candles: Candle[], sim: Simulation, lead: number): S
 
   // Calm: lose the share of the position dumped into a sharp fall.
   const panicked = sim.fills.filter((f) => isPanicSale(candles, f, lead)).reduce((s, f) => s + f.pct / 100, 0);
-  const tested = panicked > 0 || deepestHeld(candles, sim).depth >= BEHAVIOUR.panicDrop;
+  const tested = panicked > 0 || facedSharpFall(candles, sim);
   const calm = tested ? SCORE.calm * (1 - clamp01(panicked)) : SCORE.calmUntested;
 
   // Patience: the share of money that went in without chasing a run-up.
