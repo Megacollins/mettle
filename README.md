@@ -122,9 +122,11 @@ npm run dev
 To turn on accounts, create a Supabase project, run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) in its SQL editor, and add `https://your-domain/auth/callback` to the allowed redirect URLs.
 
 ```bash
-npm test            # engine, parsing, session and AI-check tests
+npm test            # engine, sessions, CMC failures and AI checks
 npm run typecheck
 npm run lint
+npm run build       # then `npm start` to run the production version
+npm run e2e         # browser tests on desktop and mobile; needs Chrome and your CMC key
 npm run probe       # see what your CMC key can do
 ```
 
