@@ -10,7 +10,7 @@
     "lint": "eslint",
     "probe": "node --env-file=.env.local scripts/probe-cmc.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "seed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed.ts"
   },
   "dependencies": {
