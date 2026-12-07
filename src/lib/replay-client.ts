@@ -1,12 +1,11 @@
 import type { ReplayView } from "./replay";
-import type { Fraction, ScenarioKind, Side } from "./engine/types";
-
-export type Decision = { side: Side; pct: Fraction } | null;
+import type { ScenarioKind } from "./engine/types";
+import type { Order } from "./order-queue";
 
 type Call =
   | { do: "start"; slug: string; kind: ScenarioKind; blind: boolean }
   | { do: "resume"; token: string }
-  | { do: "step"; token: string; order: Decision };
+  | { do: "step"; token: string; order: Order | null };
 
 async function post<T>(body: object): Promise<T> {
   const res = await fetch("/api/replay", {

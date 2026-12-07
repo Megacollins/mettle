@@ -32,10 +32,20 @@ export function ScenarioPicker({ slug, choices }: { slug: string; choices: Choic
     }
   };
 
+  // A real form, so a tap that lands before the page's script has loaded still starts the
+  // replay: the browser opens /replay with the choice in the address.
   return (
-    <>
+    <form
+      action="/replay"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const button = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
+        if (!starting) start(button.value as ScenarioKind);
+      }}
+    >
+      <input type="hidden" name="coin" value={slug} />
       <label className="mt-8 flex max-w-[62ch] cursor-pointer items-start gap-3">
-        <input type="checkbox" checked={blind} onChange={(e) => setBlind(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
+        <input type="checkbox" name="blind" checked={blind} onChange={(e) => setBlind(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
         <span>
           <strong className="font-semibold">Blind replay.</strong>{" "}
           <span className="text-ink-soft">
@@ -46,7 +56,8 @@ export function ScenarioPicker({ slug, choices }: { slug: string; choices: Choic
       </label>
 
       <button
-        onClick={() => start("random")}
+        name="kind"
+        value="random"
         disabled={starting !== null}
         className="group mt-8 block w-full bg-ink px-5 py-7 text-left text-paper sm:px-8 sm:py-9"
       >
@@ -64,7 +75,8 @@ export function ScenarioPicker({ slug, choices }: { slug: string; choices: Choic
         {choices.map((c) => (
           <li key={c.kind} className="border-t border-rule last:border-b">
             <button
-              onClick={() => start(c.kind)}
+              name="kind"
+              value={c.kind}
               disabled={starting !== null}
               className="group grid w-full gap-x-8 gap-y-1 py-5 text-left sm:grid-cols-[9.5rem_minmax(0,1fr)_auto] sm:items-baseline"
             >
@@ -85,6 +97,6 @@ export function ScenarioPicker({ slug, choices }: { slug: string; choices: Choic
           {error}
         </p>
       )}
-    </>
+    </form>
   );
 }

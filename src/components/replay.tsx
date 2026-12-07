@@ -2,40 +2,75 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { pressureLine } from "@/lib/copy";
 import { FEE, SLIPPAGE, START_CASH } from "@/lib/engine/rules";
-import type { Fraction, Side } from "@/lib/engine/types";
+import type { Fraction, ScenarioKind, Side } from "@/lib/engine/types";
 import { formatDate, formatGain, formatPrice, formatShare, formatUsd } from "@/lib/format";
+import { options, OrderQueue, type Order, type Turn } from "@/lib/order-queue";
 import type { ReplayView, ViewCandle } from "@/lib/replay";
-import { callReplay, currentToken, rememberRun, skipToEnd, storeToken, type Decision } from "@/lib/replay-client";
+import { callReplay, currentToken, rememberRun, skipToEnd, storeToken } from "@/lib/replay-client";
 import { ReplayChart } from "./replay-chart";
 
 const SPEEDS = [1, 2, 4] as const;
 const DAY_AT_1X = 1000;
 const SIZES: Fraction[] = [25, 50, 100];
 
+/** Continues this tab's replay, or starts the one named in the address (see ScenarioPicker). */
+function openReplay(): Promise<ReplayView> {
+  const asked = new URLSearchParams(window.location.search);
+  const slug = asked.get("coin");
+  if (slug) return callReplay({ do: "start", slug, kind: asked.get("kind") as ScenarioKind, blind: asked.has("blind") });
+  const token = currentToken();
+  return token ? callReplay({ do: "resume", token }) : Promise.reject(new Error("Nothing to resume"));
+}
+
 export function Replay() {
   const router = useRouter();
   const [view, setView] = useState<ReplayView | null>(null);
   const [candles, setCandles] = useState<ViewCandle[]>([]);
-  const [playing, setPlaying] = useState(false);
+  /** "stopped" means the market interrupted playback; any decision sets it going again. */
+  const [mode, setMode] = useState<"paused" | "playing" | "stopped">("paused");
+  const playing = mode === "playing";
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const [queued, setQueued] = useState<Decision>(null);
+  const [waiting, setWaiting] = useState<readonly Turn[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
-  const busy = useRef(false);
-  /** How long the last request took, so a slow connection doesn't stretch every day. */
-  const waited = useRef(0);
-  const stoppedByMarket = useRef(false);
+
+  const [queue] = useState(
+    () =>
+      new OrderQueue<ReplayView>({
+        send: (token, order) => {
+          setError(null);
+          return callReplay({ do: "step", token, order });
+        },
+        day: (next) => {
+          storeToken(next.token);
+          setCandles((c) => [...c, ...next.candles]);
+          setView(next);
+          if (next.done) {
+            setMode("paused");
+            rememberRun(next.token);
+          } else if (next.pressure) {
+            setMode((m) => (m === "playing" ? "stopped" : m));
+          }
+        },
+        waiting: setWaiting,
+        failed: (e) => {
+          setMode("paused");
+          setError(e.message);
+        },
+      }),
+  );
 
   useEffect(() => {
-    const token = currentToken();
-    const load = token ? callReplay({ do: "resume", token }) : Promise.reject(new Error());
     let gone = false;
-    load.then(
+    openReplay().then(
       (v) => {
         if (gone) return;
+        storeToken(v.token);
+        window.history.replaceState(null, "", "/replay");
+        queue.start(v);
         setView(v);
         setCandles(v.candles);
       },
@@ -44,71 +79,26 @@ export function Replay() {
     return () => {
       gone = true;
     };
-  }, []);
-
-  /** Moves one day forward, taking an order along if there is one. */
-  const step = useCallback(
-    async (order: Decision) => {
-      if (!view || view.done || busy.current) return;
-      busy.current = true;
-      setError(null);
-      const asked = performance.now();
-      try {
-        const next = await callReplay({ do: "step", token: view.token, order });
-        waited.current = performance.now() - asked;
-        storeToken(next.token);
-        if (order) setQueued(null);
-        setCandles((c) => [...c, ...next.candles]);
-        setView(next);
-        if (next.done) {
-          setPlaying(false);
-          rememberRun(next.token);
-        } else if (next.pressure) {
-          setPlaying((was) => {
-            stoppedByMarket.current ||= was;
-            return false;
-          });
-        }
-      } catch (e) {
-        setPlaying(false);
-        setQueued(null);
-        setError((e as Error).message);
-      } finally {
-        busy.current = false;
-      }
-    },
-    [view],
-  );
+  }, [queue]);
 
   useEffect(() => {
-    if (!playing && !queued) return;
-    const timer = setTimeout(() => step(queued), queued ? 0 : Math.max(0, DAY_AT_1X / speed - waited.current));
+    if (!playing) return;
+    const timer = setTimeout(() => queue.tick(), Math.max(0, DAY_AT_1X / speed - queue.lastWait));
     return () => clearTimeout(timer);
-  }, [playing, queued, speed, step]);
+  }, [playing, speed, view, waiting, queue]);
 
-  /** Any decision answers the market's question, so a replay it interrupted carries on. */
-  const carryOn = () => {
-    if (stoppedByMarket.current) setPlaying(true);
-    stoppedByMarket.current = false;
+  const decide = (turn: Turn) => {
+    queue.add(turn);
+    setMode((m) => (m === "stopped" ? "playing" : m));
   };
-  const trade = (side: Side, pct: Fraction) => {
-    setQueued({ side, pct });
-    carryOn();
-  };
-  const hold = () => {
-    if (!playing) step(null);
-    carryOn();
-  };
-  const toggle = () => {
-    stoppedByMarket.current = false;
-    setPlaying((p) => !p);
-  };
+  const toggle = () => setMode(playing ? "paused" : "playing");
 
   const finish = async () => {
-    if (!view) return;
-    setPlaying(false);
+    setMode("paused");
+    const latest = await queue.settled();
+    if (!latest) return;
     try {
-      const { token } = view.done ? view : await skipToEnd(view.token);
+      const { token } = latest.done ? latest : await skipToEnd(latest.token);
       rememberRun(token);
       router.push(`/debrief/${token}`);
     } catch (e) {
@@ -137,8 +127,8 @@ export function Replay() {
   const gain = account.value - START_CASH;
   const last = view.trades.at(-1);
   const line = headline(view);
-  const canBuy = account.cash >= 0.01 && !done && !queued;
-  const canSell = account.invested && !done && !queued;
+  const can = options(view, waiting);
+  const orders = waiting.filter((t) => t !== "hold");
 
   return (
     <Dark>
@@ -185,7 +175,18 @@ export function Replay() {
 
           <p className="mt-2 min-h-5 text-note text-night-soft" aria-live="polite">
             {error ? (
-              <span className="font-semibold text-night-fall">{error}</span>
+              <>
+                <span className="font-semibold text-night-fall">{error}</span>{" "}
+                {orders.length > 0 && `${orderLine(orders)} `}
+                {waiting.length > 0 && (
+                  <>
+                    <button onClick={() => queue.retry()} className="link font-semibold text-night-text">Try again</button>{" "}
+                    <button onClick={() => { queue.cancel(); setError(null); }} className="link ml-2">Cancel</button>
+                  </>
+                )}
+              </>
+            ) : orders.length ? (
+              orderLine(orders)
             ) : last && day - last.day < 4 ? (
               `${last.side === "buy" ? "Bought" : "Sold"} ${formatUsd(last.amount)} at ${view.blind ? last.price.toFixed(2) : formatPrice(last.price)}, the open of day ${last.day}.`
             ) : null}
@@ -198,11 +199,11 @@ export function Replay() {
           ) : (
             <>
               <div className="mt-1 grid gap-2 lg:mt-3 lg:gap-3">
-                <TradeRow side="buy" label="Buy" enabled={canBuy} onTrade={trade} of="your cash" />
-                <TradeRow side="sell" label="Sell" enabled={canSell} onTrade={trade} of="your coins" />
+                <TradeRow side="buy" label="Buy" enabled={can.buy} orders={orders} onTrade={decide} of="your cash" />
+                <TradeRow side="sell" label="Sell" enabled={can.sell} orders={orders} onTrade={decide} of="your coins" />
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2 lg:mt-3">
-                <button onClick={hold} disabled={playing} className="min-h-12 rounded-sm font-semibold ring-1 ring-night-rule ring-inset hover:bg-night-raised disabled:opacity-40">
+                <button onClick={() => decide("hold")} disabled={playing || !can.hold} className="min-h-12 rounded-sm font-semibold ring-1 ring-night-rule ring-inset hover:bg-night-raised disabled:opacity-40">
                   {!account.invested ? "Wait a day" : view.pressure ? "Hold" : "Hold a day"}
                 </button>
                 <button onClick={toggle} className="min-h-12 rounded-sm bg-paper font-semibold text-ink hover:bg-paper-deep">
@@ -237,7 +238,22 @@ function Dark({ children }: { children: React.ReactNode }) {
   return <main className="min-h-dvh bg-night text-night-text">{children}</main>;
 }
 
-function TradeRow({ side, label, of, enabled, onTrade }: { side: Side; label: string; of: string; enabled: boolean; onTrade: (side: Side, pct: Fraction) => void }) {
+const orderLine = (orders: Order[]) =>
+  orders.length > 1
+    ? `${orders.length} orders placed, one for each day.`
+    : `${orders[0].side === "buy" ? "Buy" : "Sell"} ${orders[0].pct === 100 ? "all" : `${orders[0].pct}%`} placed for the next open.`;
+
+interface TradeRowProps {
+  side: Side;
+  label: string;
+  of: string;
+  enabled: boolean;
+  /** Orders still waiting to be played; their buttons stay marked. */
+  orders: Order[];
+  onTrade: (order: Order) => void;
+}
+
+function TradeRow({ side, label, of, enabled, orders, onTrade }: TradeRowProps) {
   return (
     <div role="group" aria-label={`${label} with a share of ${of}`} className="grid grid-cols-[3rem_1fr_1fr_1fr] items-center gap-2">
       <span className={`font-serif text-lede font-medium ${enabled ? (side === "buy" ? "text-night-rise" : "text-night-fall") : "text-night-soft opacity-50"}`}>{label}</span>
@@ -245,9 +261,11 @@ function TradeRow({ side, label, of, enabled, onTrade }: { side: Side; label: st
         <button
           key={pct}
           disabled={!enabled}
-          onClick={() => onTrade(side, pct)}
+          onClick={() => onTrade({ side, pct })}
           aria-label={`${label} ${pct}% of ${of}`}
-          className="min-h-12 rounded-sm bg-night-raised font-semibold hover:bg-night-rule disabled:opacity-35"
+          className={`min-h-12 rounded-sm bg-night-raised font-semibold hover:bg-night-rule ${
+            orders.some((o) => o.side === side && o.pct === pct) ? "ring-2 ring-night-text ring-inset" : "disabled:opacity-35"
+          }`}
         >
           {pct === 100 ? "All" : `${pct}%`}
         </button>
