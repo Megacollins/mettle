@@ -113,3 +113,17 @@ describe("the free plan", () => {
     expect(await getDaily(7)).toHaveLength(2002);
   });
 });
+
+describe("Progress", () => {
+  it("says the data is unavailable instead of showing no runs", async () => {
+    vi.doMock("@/lib/supabase/server", () => ({ userClient: async () => null }));
+    vi.stubEnv("SESSION_SECRET", "test");
+    const { seal } = await import("@/lib/session");
+    const { POST } = await import("@/app/api/runs/route");
+    const token = seal({ id: "a", coin: 7, kind: "crash", start: 20000, length: 40, lead: 14, cursor: 39, blind: true, orders: [] });
+    const ask = (tokens: string[]) => POST(new Request("http://x", { method: "POST", body: JSON.stringify({ tokens }) }));
+    answer = FAILURES["a timeout"];
+    expect((await ask([token])).status).toBe(503);
+    expect((await ask(["nonsense"])).status).toBe(200);
+  });
+});

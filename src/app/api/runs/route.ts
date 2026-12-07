@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { computeDebrief } from "@/lib/debrief";
+import { ReplayError } from "@/lib/replay";
 import { summarise, type RunSummary } from "@/lib/progress";
 import { adminClient } from "@/lib/supabase/admin";
 import { userClient } from "@/lib/supabase/server";
@@ -15,13 +16,19 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: "Bad request" }, { status: 400 });
 
   const runs = new Map<string, RunSummary>();
+  let unreachable = false;
   const results = await Promise.all(
     parsed.data.tokens.map(async (token) => {
-      const d = await computeDebrief(token).catch(() => null);
+      const d = await computeDebrief(token).catch((error) => {
+        if (!(error instanceof ReplayError)) unreachable = true;
+        return null;
+      });
       return d && summarise(d, token);
     }),
   );
   for (const run of results) if (run && !runs.has(run.id)) runs.set(run.id, run);
+  // Missing price data must not look like having no runs.
+  if (!runs.size && unreachable) return Response.json({ error: "Price data isn't answering" }, { status: 503 });
 
   const supabase = await userClient();
   const user = supabase && (await supabase.auth.getUser()).data.user;
