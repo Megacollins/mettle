@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { LineChart } from "@/components/line-chart";
+import { SampleSection } from "@/components/sample";
 import { Search } from "@/components/search";
 import { getDaily, getMarket, getMood, getMovers, type Mover } from "@/lib/cmc/coins";
 import { fallFacts, type FallFacts } from "@/lib/engine/stats";
 import type { Candle } from "@/lib/engine/types";
+import { getSample } from "@/lib/sample";
 import { formatChange, formatLarge, formatMonth, formatShare } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +30,12 @@ async function leadStory(movers: Mover[]): Promise<Story | null> {
 }
 
 export default async function Home() {
-  const [movers, mood, market] = await Promise.all([orNull(getMovers()), orNull(getMood()), orNull(getMarket())]);
+  const [movers, mood, market, sample] = await Promise.all([
+    orNull(getMovers()),
+    orNull(getMood()),
+    orNull(getMarket()),
+    orNull(getSample()),
+  ]);
   const story = movers && (await leadStory(movers.up));
 
   return (
@@ -83,6 +90,8 @@ export default async function Home() {
           </p>
         </div>
       </section>
+
+      {sample && <SampleSection sample={sample} />}
 
       {mood && (
         <p className="mt-16 max-w-[44ch] font-serif text-lede text-ink-soft">

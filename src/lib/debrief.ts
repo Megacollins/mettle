@@ -6,7 +6,7 @@ import { mettleScore, type Score } from "./engine/score";
 import { buyAndHold, maxDrawdown, simulate } from "./engine/simulate";
 import type { Candle, ScenarioKind, Side } from "./engine/types";
 import { loadWindow } from "./replay";
-import { isFinished, unseal } from "./session";
+import { isFinished, unseal, type Session } from "./session";
 
 export interface Trade {
   side: Side;
@@ -51,7 +51,10 @@ export interface Debrief {
 /** Everything the debrief says, recomputed from candles and orders. Null if the run isn't finished. */
 export async function computeDebrief(token: string): Promise<Debrief | null> {
   const s = unseal(token);
-  if (!s || !isFinished(s)) return null;
+  return s && isFinished(s) ? debriefFor(s) : null;
+}
+
+export async function debriefFor(s: Session): Promise<Debrief | null> {
   const [window, coin, btcAll, moods] = await Promise.all([
     loadWindow(s),
     findCoin({ id: s.coin }),
