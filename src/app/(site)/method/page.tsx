@@ -27,7 +27,7 @@ export default function MethodPage() {
             items={[
               [`${SCORE_NAMES.calm}, ${S.calm}`, `You lose the share of your coins that you sold into a sharp fall. Sell half and you lose half the points. If no fall of ${pct(B.panicDrop)} came while you were holding, calm wasn’t tested and scores ${S.calmUntested}.`],
               [`${SCORE_NAMES.patience}, ${S.patience}`, `The share of your money that went in without chasing a run-up of ${pct(B.chaseRise)} in ${B.chaseLookback} days.`],
-              [`${SCORE_NAMES.restraint}, ${S.restraint}`, `Full points up to one trade per ${S.daysPerFreeTrade} days, with ${S.freeTrades} always allowed. Falls steadily to zero at three times that.`],
+              [`${SCORE_NAMES.restraint}, ${S.restraint}`, `Full points up to one trade per ${S.daysPerFreeTrade} days, rounded up, with ${S.freeTrades} always allowed. Falls steadily to zero at three times that.`],
               [`${SCORE_NAMES.sizing}, ${S.sizing}`, `Full points if no single buy used more than half of your starting $${START_CASH}. Zero if one buy used all of it.`],
             ]}
           />
