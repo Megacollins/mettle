@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { LineChart, LineKey, type Note, type Series } from "@/components/line-chart";
+import { Count, PageMotion, Reveal } from "@/components/motion";
 import { ShareResult } from "@/components/share-result";
 import {
   DISCLAIMER,
@@ -39,88 +40,90 @@ export default async function DebriefPage({ params }: PageProps<"/debrief/[token
   if (!d) notFound();
 
   return (
-    <article className="page pt-8 sm:pt-12">
-      <header>
-        <p className="text-ink-soft">
-          {d.coin.name}, {SCENARIO_NAMES[d.kind].toLowerCase()}
-        </p>
-        <h1 className="mt-2 max-w-[17ch] text-headline">{headline(d)}</h1>
-        <p className="mt-5 max-w-[52ch] font-serif text-lede text-ink-soft">{standfirst(d)}</p>
-      </header>
-
-      <section className="mt-12">
-        <h2 className="text-title">
-          {d.blind ? "It was " : ""}
-          {formatDate(d.dates[d.lead])} to {formatDate(d.dates.at(-1)!)}.
-        </h2>
-        <p className="mt-1 text-note text-ink-faint">
-          {d.coin.name}, daily closing price in US dollars. Tinted days came before your first decision.
-        </p>
-        <div className="mt-3">
-          <PriceChart d={d} />
-        </div>
-        {d.trades.length > 0 && (
-          <p className="mt-2 flex gap-5 text-note text-ink-soft">
-            <span><span aria-hidden className="text-rise">▲</span> You bought</span>
-            <span><span aria-hidden className="text-fall">▼</span> You sold</span>
+    <PageMotion>
+      <article className="page pt-8 sm:pt-12">
+        <header>
+          <p className="text-ink-soft">
+            {d.coin.name}, {SCENARIO_NAMES[d.kind].toLowerCase()}
           </p>
-        )}
-      </section>
+          <h1 className="mt-2 max-w-[17ch] text-headline">{headline(d)}</h1>
+          <p className="mt-5 max-w-[52ch] font-serif text-lede text-ink-soft">{standfirst(d)}</p>
+        </header>
 
-      <div className="mt-14 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-        <div className="space-y-14">
-          <section>
-            <h2 className="text-title">What you did</h2>
-            <div className="mt-4 max-w-[62ch] space-y-5 font-serif text-body">
-              {d.labels.map((l) => (
-                <p key={l.kind}>
-                  <strong className="font-semibold">{LABEL_NAMES[l.kind]}.</strong> {labelStory(l, d)}
-                </p>
-              ))}
-              {!d.labels.length && (
-                <p>
-                  Nothing stood out. You didn’t sell into a fall, chase a spike or trade too often
-                  {d.coinFall.depth < 0.25 ? ", and this stretch never pushed you hard" : ""}. Try a rougher one.
-                </p>
-              )}
-            </div>
-            <Suspense fallback={<p className="mt-8 max-w-[56ch] text-ink-faint">Writing your note…</p>}>
-              <ClosingNote d={d} />
-            </Suspense>
-          </section>
-
-          <Comparison d={d} />
-          {d.trades.length > 0 && <Ledger d={d} />}
-        </div>
-
-        <aside className="space-y-12">
-          <ScoreCard d={d} />
-          <section>
-            <h2 className="text-title">In numbers</h2>
-            <dl className="mt-3">
-              <Row name="Final balance" value={formatUsd(d.value)} />
-              <Row name="Profit or loss" value={Math.abs(d.gain) < 0.005 ? "$0.00" : formatGain(d.gain)} />
-              <Row name="Your worst fall" value={formatShare(d.worstFall)} />
-              <Row name="Trades" value={String(d.trades.length)} />
-              <Row name="Fees paid" value={formatUsd(d.fees)} />
-            </dl>
-            <p className="mt-2 text-note text-ink-faint">
-              Coins you still held are valued at the last day’s close.
+        <Reveal className="mt-12">
+          <h2 className="text-title">
+            {d.blind ? "It was " : ""}
+            {formatDate(d.dates[d.lead])} to {formatDate(d.dates.at(-1)!)}.
+          </h2>
+          <p className="mt-1 text-note text-ink-faint">
+            {d.coin.name}, daily closing price in US dollars. Tinted days came before your first decision.
+          </p>
+          <div className="mt-3">
+            <PriceChart d={d} />
+          </div>
+          {d.trades.length > 0 && (
+            <p className="mt-2 flex gap-5 text-note text-ink-soft">
+              <span><span aria-hidden className="text-rise">▲</span> You bought</span>
+              <span><span aria-hidden className="text-fall">▼</span> You sold</span>
             </p>
-          </section>
-        </aside>
-      </div>
+          )}
+        </Reveal>
 
-      <section className="mt-16 border-t-2 border-ink pt-6">
-        <h2 className="max-w-[26ch] text-title">Would you do the same again?</h2>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link href={`/coin/${d.coin.slug}/practice`} className="btn">Practice on {d.coin.name} again</Link>
-          <Link href="/" className="btn btn-quiet">Try another coin</Link>
-          <ShareResult token={token} name={d.coin.name} score={d.score?.total ?? null} />
+        <div className="mt-14 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+          <div className="space-y-14">
+            <Reveal>
+              <h2 className="text-title">What you did</h2>
+              <div className="mt-4 max-w-[62ch] space-y-5 font-serif text-body">
+                {d.labels.map((l) => (
+                  <p key={l.kind}>
+                    <strong className="font-semibold">{LABEL_NAMES[l.kind]}.</strong> {labelStory(l, d)}
+                  </p>
+                ))}
+                {!d.labels.length && (
+                  <p>
+                    Nothing stood out. You didn’t sell into a fall, chase a spike or trade too often
+                    {d.coinFall.depth < 0.25 ? ", and this stretch never pushed you hard" : ""}. Try a rougher one.
+                  </p>
+                )}
+              </div>
+              <Suspense fallback={<p className="mt-8 max-w-[56ch] text-ink-faint">Writing your note…</p>}>
+                <ClosingNote d={d} />
+              </Suspense>
+            </Reveal>
+
+            <Comparison d={d} />
+            {d.trades.length > 0 && <Ledger d={d} />}
+          </div>
+
+          <aside className="space-y-12">
+            <ScoreCard d={d} />
+            <Reveal>
+              <h2 className="text-title">In numbers</h2>
+              <dl className="mt-3">
+                <Row name="Final balance" value={formatUsd(d.value)} />
+                <Row name="Profit or loss" value={Math.abs(d.gain) < 0.005 ? "$0.00" : formatGain(d.gain)} />
+                <Row name="Your worst fall" value={formatShare(d.worstFall)} />
+                <Row name="Trades" value={String(d.trades.length)} />
+                <Row name="Fees paid" value={formatUsd(d.fees)} />
+              </dl>
+              <p className="mt-2 text-note text-ink-faint">
+                Coins you still held are valued at the last day’s close.
+              </p>
+            </Reveal>
+          </aside>
         </div>
-        <p className="mt-8 text-note text-ink-faint">{DISCLAIMER}</p>
-      </section>
-    </article>
+
+        <Reveal className="mt-16 border-t-2 border-ink pt-6">
+          <h2 className="max-w-[26ch] text-title">Would you do the same again?</h2>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href={`/coin/${d.coin.slug}/practice`} className="btn">Practice on {d.coin.name} again</Link>
+            <Link href="/" className="btn btn-quiet">Try another coin</Link>
+            <ShareResult token={token} name={d.coin.name} score={d.score?.total ?? null} />
+          </div>
+          <p className="mt-8 text-note text-ink-faint">{DISCLAIMER}</p>
+        </Reveal>
+      </article>
+    </PageMotion>
   );
 }
 
@@ -165,7 +168,7 @@ function Comparison({ d }: { d: Debrief }) {
   ];
   if (btc) series.push({ name: "Holding Bitcoin", values: btc, tone: "faint", end: d.btcValue!, text: "Bought Bitcoin on day 1 and held" });
   return (
-    <section>
+    <Reveal>
       <h2 className="text-title">You, against doing nothing</h2>
       <p className="mt-1 text-note text-ink-faint">What $100 was worth each day. Holding pays the same fee and slippage you did.</p>
       <table className="mt-4 w-full max-w-xl">
@@ -190,23 +193,23 @@ function Comparison({ d }: { d: Debrief }) {
           label="Account value each day: you, holding the coin, and holding Bitcoin"
         />
       </div>
-    </section>
+    </Reveal>
   );
 }
 
 function ScoreCard({ d }: { d: Debrief }) {
   if (!d.score)
     return (
-      <section>
+      <Reveal>
         <h2 className="text-title">No Mettle score</h2>
         <p className="mt-2 text-ink-soft">The score measures decisions made with money at stake. You kept all of yours in cash.</p>
-      </section>
+      </Reveal>
     );
   return (
-    <section>
+    <Reveal>
       <h2 className="text-title">Mettle score: {scoreWord(d.score.total).toLowerCase()}</h2>
       <p className="figures mt-2 text-[6.5rem] leading-[0.95]">
-        {d.score.total}
+        <Count value={d.score.total} />
         <span className="text-lede text-ink-faint"> of 100</span>
       </p>
       <dl className="mt-5 space-y-4">
@@ -219,7 +222,7 @@ function ScoreCard({ d }: { d: Debrief }) {
               </dd>
             </div>
             <div className="mt-1 h-1.5 bg-paper-deep" aria-hidden>
-              <div className="h-full bg-ink" style={{ width: `${(p.points / p.max) * 100}%` }} />
+              <div className="grow h-full bg-ink" style={{ width: `${(p.points / p.max) * 100}%` }} />
             </div>
             <p className="mt-1.5 text-note text-ink-soft">{scoreReason(p)}</p>
           </div>
@@ -231,13 +234,13 @@ function ScoreCard({ d }: { d: Debrief }) {
           How it’s worked out
         </Link>
       </p>
-    </section>
+    </Reveal>
   );
 }
 
 function Ledger({ d }: { d: Debrief }) {
   return (
-    <section>
+    <Reveal>
       <h2 className="text-title">Your trades, and the mood that day</h2>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[30rem] text-left">
@@ -262,7 +265,7 @@ function Ledger({ d }: { d: Debrief }) {
         </table>
       </div>
       <p className="mt-2 text-note text-ink-faint">Prices are the next day’s open, slippage included. Mood is CoinMarketCap’s Fear &amp; Greed index, 0 to 100, on the day you decided.</p>
-    </section>
+    </Reveal>
   );
 }
 

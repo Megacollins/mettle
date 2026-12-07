@@ -61,7 +61,7 @@ export function Progress({ accounts, email, signInFailed }: Props) {
       <div className="mt-14 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
         {runs && runs.length > 0 && (
           <section>
-            <h2 className="text-title">{plural(runs.length, "run")}</h2>
+            <h2 className="appear text-title">{plural(runs.length, "run")}</h2>
             <ul className="mt-3">
               {runs.map((r) => (
                 <li key={r.id} className="border-t border-rule last:border-b">
@@ -130,7 +130,7 @@ function Trend({ runs }: { runs: RunSummary[] }) {
           <li key={r.id} className="flex h-full max-w-10 flex-1 flex-col justify-end" title={`${r.coin.name}: ${r.score}`}>
             {(i === 0 || i === shown.length - 1) && <span className="figures text-center text-body">{r.score}</span>}
             <span className="sr-only">{`${r.coin.name}: ${r.score}`}</span>
-            <span aria-hidden className={`mx-auto w-full max-w-6 ${i === shown.length - 1 ? "bg-fall" : "bg-ink"}`} style={{ height: `${r.score! * 0.82}%` }} />
+            <span aria-hidden className={`grow mx-auto w-full max-w-6 ${i === shown.length - 1 ? "bg-fall" : "bg-ink"}`} style={{ height: `${r.score! * 0.82}%`, "--grow-from": "1 0" } as React.CSSProperties} />
           </li>
         ))}
       </ol>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageMotion } from "@/components/motion";
 import { ScenarioPicker, type Choice } from "@/components/scenario-picker";
 import { findCoin, getDaily } from "@/lib/cmc/coins";
 import { SCENARIO_NAMES, scenarioBlurb } from "@/lib/copy";
@@ -27,7 +28,7 @@ export default async function PracticePage({ params }: PageProps<"/coin/[slug]/p
   if (!scenarios.length) {
     const need = SCENARIO.minLead + SCENARIO.minPractice;
     return (
-      <div className="page pt-10 sm:pt-14">
+      <PageMotion><div className="page pt-10 sm:pt-14">
         <h1 className="max-w-[18ch] text-headline">{coin.name} is too new to practice on.</h1>
         <p className="mt-5 max-w-[50ch] font-serif text-lede text-ink-soft">
           CoinMarketCap has {candles.length ? `only ${plural(candles.length, "full day")}` : "no full days"} of prices for
@@ -37,7 +38,7 @@ export default async function PracticePage({ params }: PageProps<"/coin/[slug]/p
           <Link href="/coin/pepe/practice" className="btn">Practice on Pepe instead</Link>
           <Link href={`/coin/${coin.slug}`} className="btn btn-quiet">Back to {coin.name}</Link>
         </p>
-      </div>
+      </div></PageMotion>
     );
   }
 
@@ -51,7 +52,7 @@ export default async function PracticePage({ params }: PageProps<"/coin/[slug]/p
   const absent = (Object.keys(MISSING) as ScenarioKind[]).filter((k) => !scenarios.some((s) => s.kind === k));
 
   return (
-    <div className="page pt-8 sm:pt-12">
+    <PageMotion><div className="page pt-8 sm:pt-12">
       <Link href={`/coin/${coin.slug}`} className="link text-ink-soft">
         {coin.name}
       </Link>
@@ -67,6 +68,6 @@ export default async function PracticePage({ params }: PageProps<"/coin/[slug]/p
           {absent.map((k) => `${SCENARIO_NAMES[k].toLowerCase()} (${MISSING[k]})`).join("; ")}.
         </p>
       )}
-    </div>
+    </div></PageMotion>
   );
 }

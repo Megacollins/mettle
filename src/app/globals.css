@@ -44,6 +44,9 @@
   --text-headline: clamp(2.5rem, 1.7rem + 3.8vw, 4.75rem);
   --text-headline--line-height: 1;
 
+  /* One curve for everything that moves. lib/motion.ts uses the same one. */
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+
   --radius-*: initial;
   --radius-sm: 3px;
 }
@@ -54,6 +57,7 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 100%;
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -78,6 +82,28 @@
   }
   button:disabled {
     cursor: not-allowed;
+  }
+  /* Pressing anything gives a little, at once, and springs back softly. */
+  button,
+  .btn,
+  select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      scale 180ms var(--ease),
+      background-color 180ms var(--ease),
+      color 180ms var(--ease),
+      box-shadow 180ms var(--ease),
+      opacity 180ms var(--ease);
+  }
+  button:active:not(:disabled),
+  .btn:active {
+    scale: 0.97;
+    transition-duration: 60ms;
+  }
+  /* The same give on something page-wide would be a lurch. */
+  .press-wide:active:not(:disabled) {
+    scale: 0.992;
   }
   :focus-visible {
     outline: 2px solid currentColor;
@@ -139,9 +165,126 @@
   }
 }
 
+/* ---------------------------------------------------------------- motion */
+
+@property --count {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+@keyframes rise {
+  from { translate: 0 10px; }
+}
+@keyframes draw {
+  from { clip-path: inset(-40px 100% -40px -20px); }
+  to { clip-path: inset(-40px -20px -40px -20px); }
+}
+@keyframes grow {
+  from { scale: var(--grow-from, 0 1); }
+}
+@keyframes count {
+  from { --count: 0; }
+}
+
+.reveal {
+  transition:
+    opacity 450ms var(--ease),
+    translate 450ms var(--ease);
+}
+.reveal[data-waiting] {
+  opacity: 0;
+  translate: 0 14px;
+  transition: none;
+}
+.appear {
+  animation: fade 350ms var(--ease) both;
+}
+.draw {
+  animation: draw 500ms var(--ease) both;
+}
+.draw-note {
+  animation: fade 250ms var(--ease) 350ms both;
+}
+.grow {
+  transform-origin: left bottom;
+  animation: grow 500ms var(--ease) both;
+}
+[data-waiting] :is(.draw, .draw-note, .grow) {
+  animation: none;
+  visibility: hidden;
+}
+
+/* The real number keeps its place in the layout and for screen readers; the counter is drawn over it. */
+.count-value {
+  color: transparent;
+}
+.count {
+  position: absolute;
+  inset: 0;
+  text-align: right;
+  --count: var(--count-to);
+  counter-reset: count var(--count);
+  animation: count 700ms var(--ease) both;
+}
+.count::after {
+  content: counter(count);
+}
+[data-waiting] .count {
+  animation: none;
+  visibility: hidden;
+}
+
+/* Pages: the old one leaves quickly, the new one settles in. The masthead stays put. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 350ms;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(.page) {
+  animation: fade 150ms var(--ease) reverse both;
+}
+::view-transition-new(.page) {
+  animation:
+    fade 300ms var(--ease) 80ms both,
+    rise 380ms var(--ease) 80ms both;
+}
+::view-transition-group(masthead) {
+  animation: none;
+  z-index: 1;
+}
+::view-transition-old(masthead) {
+  display: none;
+}
+::view-transition-new(masthead) {
+  animation: none;
+}
+
+@media print {
+  .reveal[data-waiting] {
+    opacity: 1;
+    translate: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+  button:active,
+  .btn:active {
+    scale: none !important;
   }
 }

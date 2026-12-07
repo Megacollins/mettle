@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { formatPrice, formatShortDate, formatUsd } from "@/lib/format";
+import { useArrival } from "./motion";
 
 export interface Series {
   name: string;
@@ -59,7 +60,7 @@ export function LineChart({
   height?: number;
   label: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useArrival<HTMLDivElement>();
   const [width, setWidth] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
   const id = useId();
@@ -69,7 +70,7 @@ export function LineChart({
     const observer = new ResizeObserver(() => setWidth(el.clientWidth));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [box]);
 
   const all = series.flatMap((s) => s.values);
   const low = Math.min(...all);
@@ -105,7 +106,7 @@ export function LineChart({
   return (
     <div
       ref={box}
-      className="relative w-full select-none"
+      className="relative w-full overflow-x-clip select-none"
       style={{ height, touchAction: "pan-y" }}
       onPointerMove={(e) => pick(e.clientX)}
       onPointerDown={(e) => pick(e.clientX)}
@@ -134,6 +135,9 @@ export function LineChart({
             {formatShortDate(dates[i])}
           </text>
         ))}
+      </svg>
+      {/* The data sits on its own layer, so it can be drawn from left to right over a still grid. */}
+      <svg width={width} height={height} className="draw absolute inset-0 overflow-visible" aria-hidden>
         {[...series].reverse().map((s) => (
           <path key={s.name} d={line(s.values)} fill="none" stroke={TONES[s.tone].stroke} strokeWidth={TONES[s.tone].width} strokeLinejoin="round" strokeLinecap="round" />
         ))}
@@ -147,6 +151,8 @@ export function LineChart({
           const d = up ? `M0,-6 L6,5 L-6,5Z` : `M0,6 L6,-5 L-6,-5Z`;
           return <path key={i} d={d} transform={`translate(${x(m.at)},${cy})`} fill={up ? "var(--color-rise)" : "var(--color-fall)"} stroke="var(--color-paper)" strokeWidth={1.5} />;
         })}
+      </svg>
+      <svg width={width} height={height} className="absolute inset-0 overflow-visible" aria-hidden>
         {hover !== null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={PAD.top - 8} y2={height - PAD.bottom} stroke="var(--color-ink)" />
@@ -164,7 +170,7 @@ export function LineChart({
           return (
             <p
               key={note.at}
-              className={`pointer-events-none absolute text-note leading-tight font-semibold text-ink ${x(note.at) > width / 2 ? "text-right" : ""}`}
+              className={`draw-note pointer-events-none absolute text-note leading-tight font-semibold text-ink ${x(note.at) > width / 2 ? "text-right" : ""}`}
               style={{ left, width: NOTE_WIDTH, ...(note.side === "above" ? { bottom: height - top + 9 } : { top: top + 9 }) }}
             >
               {note.text}

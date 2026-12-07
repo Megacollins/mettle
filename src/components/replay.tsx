@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pressureLine } from "@/lib/copy";
 import { FEE, SLIPPAGE, START_CASH } from "@/lib/engine/rules";
 import type { Fraction, ScenarioKind, Side } from "@/lib/engine/types";
 import { formatDate, formatGain, formatPrice, formatShare, formatUsd } from "@/lib/format";
+import { between, DAY_MOTION, reducedMotion, tween } from "@/lib/motion";
 import { options, OrderQueue, type Order, type Turn } from "@/lib/order-queue";
 import type { ReplayView, ViewCandle } from "@/lib/replay";
 import { callReplay, currentToken, rememberRun, skipToEnd, storeToken } from "@/lib/replay-client";
-import { ReplayChart } from "./replay-chart";
+import { ReplayChart, type ChartHandle } from "./replay-chart";
 
 const SPEEDS = [1, 2, 4] as const;
 const DAY_AT_1X = 1000;
@@ -87,6 +88,9 @@ export function Replay() {
     return () => clearTimeout(timer);
   }, [playing, speed, view, waiting, queue]);
 
+  const chart = useRef<ChartHandle>(null);
+  const { valueRef, gainRef, cashRef, coinsRef } = useDayMotion(view, speed, chart);
+
   const decide = (turn: Turn) => {
     queue.add(turn);
     setMode((m) => (m === "stopped" ? "playing" : m));
@@ -144,7 +148,10 @@ export function Replay() {
             </span>
           </div>
           <div className="mt-1 h-0.5 bg-night-raised" aria-hidden>
-            <div className="h-full bg-night-soft transition-[width] duration-200" style={{ width: `${(day / days) * 100}%` }} />
+            <div
+              className="h-full origin-left bg-night-soft"
+              style={{ scale: `${day / days} 1`, transition: `scale ${DAY_MOTION[speed]}ms var(--ease)` }}
+            />
           </div>
           <div className="min-h-[5.25rem] pt-3 lg:min-h-28 lg:pt-5" aria-live="polite">
             <h1 className={`text-title lg:text-figure ${line.alarm ? "text-night-fall" : ""}`}>{line.title}</h1>
@@ -152,24 +159,24 @@ export function Replay() {
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 pl-2 lg:col-start-1 lg:row-start-2 lg:pl-8">
-          <ReplayChart candles={candles} trades={view.trades} days={days} lead={view.lead} blind={view.blind} />
+        <div className="appear min-h-0 flex-1 pl-2 lg:col-start-1 lg:row-start-2 lg:pl-8">
+          <ReplayChart ref={chart} candles={candles} trades={view.trades} days={days} lead={view.lead} blind={view.blind} />
         </div>
 
-        <aside className="flex flex-col px-4 pt-3 pb-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:justify-end lg:border-l lg:border-night-raised lg:px-7 lg:pb-8">
+        <aside className="flex flex-col contain-layout px-4 pt-3 pb-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:justify-end lg:border-l lg:border-night-raised lg:px-7 lg:pb-8">
           <div className="flex items-end justify-between gap-4 lg:mb-auto lg:block lg:pt-3">
             <div>
               <p className="text-note text-night-soft">Your $100 is now</p>
-              <p className="figures mt-1 text-figure">{formatUsd(account.value)}</p>
-              <p className={`text-ui font-semibold ${gain > 0.005 ? "text-night-rise" : gain < -0.005 ? "text-night-fall" : "text-night-soft"}`}>
-                {Math.abs(gain) < 0.005 ? "No change" : formatGain(gain)}
+              <p ref={valueRef} className="figures mt-1 text-figure">{formatUsd(account.value)}</p>
+              <p ref={gainRef} className={`text-ui font-semibold ${gain > 0.005 ? "text-night-rise" : gain < -0.005 ? "text-night-fall" : "text-night-soft"}`}>
+                {gainText(account.value)}
               </p>
             </div>
             <dl className="grid grid-cols-[auto_auto] gap-x-3 text-right text-note lg:mt-6 lg:justify-between lg:gap-y-1 lg:text-left lg:text-ui">
               <dt className="text-night-soft">Cash</dt>
-              <dd className="figures text-right text-ui lg:text-body">{formatUsd(account.cash)}</dd>
+              <dd ref={cashRef} className="figures text-right text-ui lg:text-body">{formatUsd(account.cash)}</dd>
               <dt className="text-night-soft">In {view.coin.symbol}</dt>
-              <dd className="figures text-right text-ui lg:text-body">{formatUsd(account.coins)}</dd>
+              <dd ref={coinsRef} className="figures text-right text-ui lg:text-body">{formatUsd(account.coins)}</dd>
             </dl>
           </div>
 
@@ -232,6 +239,61 @@ export function Replay() {
       </div>
     </Dark>
   );
+}
+
+const gainText = (value: number) => (Math.abs(value - START_CASH) < 0.005 ? "No change" : formatGain(value - START_CASH));
+
+type Speed = (typeof SPEEDS)[number];
+type Amounts = Pick<ReplayView["account"], "value" | "cash" | "coins">;
+
+/**
+ * Plays each new day as one movement: the candle grows from its open while the balance runs to
+ * its new value. Everything here belongs to the day already reached. React has the final
+ * numbers before this starts, so a click never waits for it, and the next day simply takes over.
+ */
+function useDayMotion(view: ReplayView | null, speed: Speed, chart: React.RefObject<ChartHandle | null>) {
+  const valueRef = useRef<HTMLParagraphElement>(null);
+  const gainRef = useRef<HTMLParagraphElement>(null);
+  const cashRef = useRef<HTMLElement>(null);
+  const coinsRef = useRef<HTMLElement>(null);
+  const shown = useRef<(Amounts & { day: number }) | null>(null);
+  const pace = useRef(speed);
+
+  useLayoutEffect(() => {
+    pace.current = speed;
+  }, [speed]);
+
+  useLayoutEffect(() => {
+    if (!view) return;
+    const from = shown.current;
+    const to = view.account;
+    const isNextDay = from && view.day === from.day + 1;
+    const show = (p: number) => {
+      const at = {
+        day: view.day,
+        value: between(from?.value ?? 0, to.value, p),
+        cash: between(from?.cash ?? 0, to.cash, p),
+        coins: between(from?.coins ?? 0, to.coins, p),
+      };
+      shown.current = at;
+      write(valueRef, formatUsd(at.value));
+      write(gainRef, gainText(at.value));
+      write(cashRef, formatUsd(at.cash));
+      write(coinsRef, formatUsd(at.coins));
+      chart.current?.play(p);
+    };
+    if (!isNextDay || reducedMotion()) return show(1);
+    show(0);
+    return tween(DAY_MOTION[pace.current], show);
+  }, [view, chart]);
+
+  return { valueRef, gainRef, cashRef, coinsRef };
+}
+
+/** Changes the text in place, so React still owns the element. */
+function write(ref: React.RefObject<HTMLElement | null>, text: string) {
+  const node = ref.current?.firstChild;
+  if (node && node.nodeValue !== text) node.nodeValue = text;
 }
 
 function Dark({ children }: { children: React.ReactNode }) {

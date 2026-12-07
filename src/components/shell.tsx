@@ -6,7 +6,7 @@ import { CurrencyPicker } from "./currency-picker";
 export async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="page flex items-baseline gap-x-5 pt-4 pb-3 sm:gap-x-7">
+      <header style={{ viewTransitionName: "masthead" }} className="page flex items-baseline gap-x-5 pt-4 pb-3 sm:gap-x-7">
         <Link href="/" className="mr-auto font-serif text-[1.75rem] leading-none font-semibold tracking-tight">
           Mettle
         </Link>

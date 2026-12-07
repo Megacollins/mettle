@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LineChart } from "@/components/line-chart";
+import { PageMotion } from "@/components/motion";
 import { findCoin, getDaily, getInfo, getMood, getQuote } from "@/lib/cmc/coins";
 import { describeCoin, DISCLAIMER, isStablecoin, RISK_NAMES, riskSentence, sizeLabel } from "@/lib/copy";
 import { getCurrency } from "@/lib/currency";
@@ -49,111 +50,113 @@ export default async function CoinPage({ params }: PageProps<"/coin/[slug]">) {
   const hundred = local && usd ? ` (${formatRound((100 * local.price) / usd.price, currency)})` : "";
 
   return (
-    <article className="page pt-8 sm:pt-12">
-      <header className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-        <div>
-          <div className="flex items-center gap-3 text-ink-soft">
-            {info && <Image src={info.logo} alt="" width={28} height={28} loading="eager" />}
-            {coin.symbol}
+    <PageMotion>
+      <article className="page pt-8 sm:pt-12">
+        <header className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+          <div>
+            <div className="flex items-center gap-3 text-ink-soft">
+              {info && <Image src={info.logo} alt="" width={28} height={28} loading="eager" />}
+              {coin.symbol}
+            </div>
+            <h1 className="mt-2 text-headline">{coin.name}</h1>
+            <p className="mt-5 max-w-[46ch] font-serif text-lede text-ink-soft">{describeCoin(coin.name, coin.slug, info)}</p>
           </div>
-          <h1 className="mt-2 text-headline">{coin.name}</h1>
-          <p className="mt-5 max-w-[46ch] font-serif text-lede text-ink-soft">{describeCoin(coin.name, coin.slug, info)}</p>
-        </div>
-        {quote ? (
-          <div className="lg:pt-10">
-            <p className="figures text-figure">{formatPrice(quote.price, shown)}</p>
-            <dl className="mt-4 flex gap-8">
-              <Change label="24 hours" value={usd?.change24h} />
-              <Change label="7 days" value={usd?.change7d} />
-              <Change label="30 days" value={usd?.change30d} />
-            </dl>
-            {old && <p className="mt-2 text-note text-ink-faint">Price from {formatTime(quote.updated)}</p>}
-            {local && <p className="mt-2 text-note text-ink-faint">Changes are measured in US dollars.</p>}
-            {currency !== "USD" && !local && <p className="mt-2 text-note text-ink-faint">No {currency} price right now, so this is in US dollars.</p>}
-          </div>
-        ) : (
-          <p className="text-ink-soft lg:pt-10">CoinMarketCap has no current price for this coin.</p>
-        )}
-      </header>
-
-      {fomo && <FomoNotice fomo={fomo} name={coin.name} />}
-
-      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Link href={tooNew ? "/coin/pepe/practice" : `/coin/${coin.slug}/practice`} className="btn">
-          {tooNew ? "Practice on Pepe first" : `Practice with $100${hundred} first`}
-        </Link>
-        <p className="text-note text-ink-faint">
-          {tooNew ? `${coin.name} is too new to replay. Pepe has been through plenty.` : "Pretend money. No account needed."}
-        </p>
-      </div>
-
-      <section className="mt-14 grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
-        <div className="space-y-8">
-          {risk && (
-            <div>
-              <h2 className="text-title">Risk: {RISK_NAMES[risk.level]}</h2>
-              <RiskScale level={risk.level} />
-              <p className="mt-3 text-ink-soft">{riskSentence(risk)}</p>
-              <p className="mt-1 text-note text-ink-faint">From daily moves over the last {risk.days} days</p>
+          {quote ? (
+            <div className="lg:pt-10">
+              <p className="figures text-figure">{formatPrice(quote.price, shown)}</p>
+              <dl className="mt-4 flex gap-8">
+                <Change label="24 hours" value={usd?.change24h} />
+                <Change label="7 days" value={usd?.change7d} />
+                <Change label="30 days" value={usd?.change30d} />
+              </dl>
+              {old && <p className="mt-2 text-note text-ink-faint">Price from {formatTime(quote.updated)}</p>}
+              {local && <p className="mt-2 text-note text-ink-faint">Changes are measured in US dollars.</p>}
+              {currency !== "USD" && !local && <p className="mt-2 text-note text-ink-faint">No {currency} price right now, so this is in US dollars.</p>}
             </div>
+          ) : (
+            <p className="text-ink-soft lg:pt-10">CoinMarketCap has no current price for this coin.</p>
           )}
-          {quote?.marketCap && usd?.marketCap ? (
-            <div>
-              <h2 className="text-title">{sizeLabel(usd.marketCap)}</h2>
-              <p className="mt-1 text-ink-soft">
-                All its coins together are worth {formatLarge(quote.marketCap, shown)}
-                {quote.rank ? `, which makes it number ${quote.rank.toLocaleString("en")} in crypto` : ""}.
-                {usd.marketCap < 100e6 && " At this size, a few large sellers can move the price on their own."}
-                {quote.selfReported && " That figure comes from the project itself and isn’t verified."}
-              </p>
-            </div>
-          ) : null}
-          {mood && (
-            <div>
-              <h2 className="text-title">Market mood: {mood.label.toLowerCase()}</h2>
-              <p className="mt-1 text-ink-soft">
-                {mood.value} out of 100 on the Fear &amp; Greed index. {moodNote(mood.value)}
-              </p>
-            </div>
-          )}
+        </header>
+
+        {fomo && <FomoNotice fomo={fomo} name={coin.name} />}
+
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link href={tooNew ? "/coin/pepe/practice" : `/coin/${coin.slug}/practice`} className="btn">
+            {tooNew ? "Practice on Pepe first" : `Practice with $100${hundred} first`}
+          </Link>
+          <p className="text-note text-ink-faint">
+            {tooNew ? `${coin.name} is too new to replay. Pepe has been through plenty.` : "Pretend money. No account needed."}
+          </p>
         </div>
 
-        {falls && candles.length > 14 ? (
-          <div>
-            <h2 className="text-title">{fallHeadline(falls, isStablecoin(info))}</h2>
-            <p className="mt-2 text-note text-ink-faint">
-              Daily closing price in US dollars, {formatDate(candles[0].t)} to {formatDate(candles.at(-1)!.t)}
-            </p>
-            <div className="mt-3">
-              <LineChart
-                dates={candles.map((c) => c.t)}
-                series={[{ name: coin.name, values: candles.map((c) => c.c), tone: "ink" }]}
-                notes={falls.worst.depth >= 0.1 ? [{ at: falls.worst.trough, text: `Down ${formatShare(falls.worst.depth)} from the peak`, side: "below" }] : []}
-                height={320}
-                label={`${coin.name} daily price since ${formatMonth(falls.since)}`}
-              />
-            </div>
-            <p className="mt-4 max-w-[60ch] font-serif text-body">{fallStory(falls)}</p>
+        <section className="mt-14 grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
+          <div className="space-y-8">
+            {risk && (
+              <div>
+                <h2 className="text-title">Risk: {RISK_NAMES[risk.level]}</h2>
+                <RiskScale level={risk.level} />
+                <p className="mt-3 text-ink-soft">{riskSentence(risk)}</p>
+                <p className="mt-1 text-note text-ink-faint">From daily moves over the last {risk.days} days</p>
+              </div>
+            )}
+            {quote?.marketCap && usd?.marketCap ? (
+              <div>
+                <h2 className="text-title">{sizeLabel(usd.marketCap)}</h2>
+                <p className="mt-1 text-ink-soft">
+                  All its coins together are worth {formatLarge(quote.marketCap, shown)}
+                  {quote.rank ? `, which makes it number ${quote.rank.toLocaleString("en")} in crypto` : ""}.
+                  {usd.marketCap < 100e6 && " At this size, a few large sellers can move the price on their own."}
+                  {quote.selfReported && " That figure comes from the project itself and isn’t verified."}
+                </p>
+              </div>
+            ) : null}
+            {mood && (
+              <div>
+                <h2 className="text-title">Market mood: {mood.label.toLowerCase()}</h2>
+                <p className="mt-1 text-ink-soft">
+                  {mood.value} out of 100 on the Fear &amp; Greed index. {moodNote(mood.value)}
+                </p>
+              </div>
+            )}
           </div>
-        ) : daily === null ? (
-          <div>
-            <h2 className="text-title">Price history isn’t loading</h2>
-            <p className="mt-2 max-w-[50ch] text-ink-soft">We couldn’t load the price data. This usually passes within a minute.</p>
-          </div>
-        ) : (
-          <div>
-            <h2 className="text-title">Too new to have a past</h2>
-            <p className="mt-2 max-w-[50ch] text-ink-soft">
-              {candles.length
-                ? `CoinMarketCap has only ${plural(candles.length, "full day")} of prices for this coin. There is no track record to judge it by, good or bad.`
-                : "CoinMarketCap has no daily price history for this coin, so there is nothing here to judge it by."}
-            </p>
-          </div>
-        )}
-      </section>
 
-      <p className="mt-14 text-note text-ink-faint">{DISCLAIMER}</p>
-    </article>
+          {falls && candles.length > 14 ? (
+            <div>
+              <h2 className="text-title">{fallHeadline(falls, isStablecoin(info))}</h2>
+              <p className="mt-2 text-note text-ink-faint">
+                Daily closing price in US dollars, {formatDate(candles[0].t)} to {formatDate(candles.at(-1)!.t)}
+              </p>
+              <div className="mt-3">
+                <LineChart
+                  dates={candles.map((c) => c.t)}
+                  series={[{ name: coin.name, values: candles.map((c) => c.c), tone: "ink" }]}
+                  notes={falls.worst.depth >= 0.1 ? [{ at: falls.worst.trough, text: `Down ${formatShare(falls.worst.depth)} from the peak`, side: "below" }] : []}
+                  height={320}
+                  label={`${coin.name} daily price since ${formatMonth(falls.since)}`}
+                />
+              </div>
+              <p className="mt-4 max-w-[60ch] font-serif text-body">{fallStory(falls)}</p>
+            </div>
+          ) : daily === null ? (
+            <div>
+              <h2 className="text-title">Price history isn’t loading</h2>
+              <p className="mt-2 max-w-[50ch] text-ink-soft">We couldn’t load the price data. This usually passes within a minute.</p>
+            </div>
+          ) : (
+            <div>
+              <h2 className="text-title">Too new to have a past</h2>
+              <p className="mt-2 max-w-[50ch] text-ink-soft">
+                {candles.length
+                  ? `CoinMarketCap has only ${plural(candles.length, "full day")} of prices for this coin. There is no track record to judge it by, good or bad.`
+                  : "CoinMarketCap has no daily price history for this coin, so there is nothing here to judge it by."}
+              </p>
+            </div>
+          )}
+        </section>
+
+        <p className="mt-14 text-note text-ink-faint">{DISCLAIMER}</p>
+      </article>
+    </PageMotion>
   );
 }
 

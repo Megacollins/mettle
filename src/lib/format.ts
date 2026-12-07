@@ -30,8 +30,9 @@ export function formatPrice(value: number, currency: Currency = "USD"): string {
 export const formatRound = (value: number, currency: Currency) =>
   new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(value);
 
-export const formatUsd = (value: number) =>
-  new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).format(value);
+// Built once: the replay formats four amounts on every frame.
+const usd = new Intl.NumberFormat("en", { style: "currency", currency: "USD" });
+export const formatUsd = (value: number) => usd.format(value);
 
 /** Gain or loss with an explicit sign: +$4.20, −$31.05. */
 export const formatGain = (value: number) =>

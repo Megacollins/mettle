@@ -59,7 +59,7 @@ export function ScenarioPicker({ slug, choices }: { slug: string; choices: Choic
         name="kind"
         value="random"
         disabled={starting !== null}
-        className="group mt-8 block w-full bg-ink px-5 py-7 text-left text-paper sm:px-8 sm:py-9"
+        className="press-wide group mt-8 block w-full bg-ink px-5 py-7 text-left text-paper sm:px-8 sm:py-9"
       >
         <span className="block font-serif text-figure font-medium tracking-tight group-hover:underline">
           {starting === "random" ? "Choosing…" : "Surprise me"}
@@ -78,7 +78,7 @@ export function ScenarioPicker({ slug, choices }: { slug: string; choices: Choic
               name="kind"
               value={c.kind}
               disabled={starting !== null}
-              className="group grid w-full gap-x-8 gap-y-1 py-5 text-left sm:grid-cols-[9.5rem_minmax(0,1fr)_auto] sm:items-baseline"
+              className="press-wide group grid w-full gap-x-8 gap-y-1 py-5 text-left sm:grid-cols-[9.5rem_minmax(0,1fr)_auto] sm:items-baseline"
             >
               <span className={`figures text-figure ${c.figure.startsWith("−") ? "text-fall" : c.figure.startsWith("+") ? "text-rise" : ""}`}>
                 {c.figure}
