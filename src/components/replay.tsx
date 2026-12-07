@@ -25,6 +25,8 @@ export function Replay() {
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const busy = useRef(false);
+  /** How long the last request took, so a slow connection doesn't stretch every day. */
+  const waited = useRef(0);
   const stoppedByMarket = useRef(false);
 
   useEffect(() => {
@@ -50,8 +52,10 @@ export function Replay() {
       if (!view || view.done || busy.current) return;
       busy.current = true;
       setError(null);
+      const asked = performance.now();
       try {
         const next = await callReplay({ do: "step", token: view.token, order });
+        waited.current = performance.now() - asked;
         storeToken(next.token);
         if (order) setQueued(null);
         setCandles((c) => [...c, ...next.candles]);
@@ -78,7 +82,7 @@ export function Replay() {
 
   useEffect(() => {
     if (!playing && !queued) return;
-    const timer = setTimeout(() => step(queued), queued ? 0 : DAY_AT_1X / speed);
+    const timer = setTimeout(() => step(queued), queued ? 0 : Math.max(0, DAY_AT_1X / speed - waited.current));
     return () => clearTimeout(timer);
   }, [playing, queued, speed, step]);
 
