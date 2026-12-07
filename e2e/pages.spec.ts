@@ -86,7 +86,9 @@ test.describe("coin page", () => {
     await expect(page.getByRole("heading", { name: /^Risk: / })).toBeVisible();
     await expect(page.getByRole("heading", { name: /^Market mood: / })).toBeVisible();
     await expect(page.getByRole("img", { name: /Solana daily price since/ })).toBeVisible();
-    await expect(page.getByText(/^Down \d+% from the peak$/)).toBeVisible();
+    const note = page.getByText(/^Down \d+% from the peak$/);
+    await note.evaluate((e) => e.scrollIntoView({ block: "center" })); // drawn when scrolled to
+    await expect(note).toBeVisible();
   });
 
   test("a newly listed coin is called new", async ({ page, request }) => {
