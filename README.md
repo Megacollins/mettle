@@ -84,6 +84,7 @@ One known limit: someone could keep an old token and decide again with hindsight
 - No leverage and no shorting. You can use 25%, 50% or all of your cash or coins.
 - Coins still held at the end are valued at the last close, with no exit cost.
 - "Just holding" buys with all $100 at the first available fill, with the same costs. Bitcoin is measured over the same days.
+- How far a coin fell in a replay is measured one way on the scenario card, in the replay and in the debrief: from the highest close since your first decision.
 
 Daily candles hide moves within a day, and small coins cost more than 0.1% to trade in real life.
 
