@@ -70,7 +70,7 @@ export default async function DebriefPage({ params }: PageProps<"/debrief/[token
         </Reveal>
 
         <div className="mt-14 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-          <div className="space-y-14">
+          <div className="min-w-0 space-y-14">
             <Reveal>
               <h2 className="text-title">What you did</h2>
               <div className="mt-4 max-w-[62ch] space-y-5 font-serif text-body">
