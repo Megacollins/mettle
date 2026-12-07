@@ -6,7 +6,7 @@ Mettle is for people about to buy a coin because it is going up. They look it up
 
 Built for the CoinMarketCap "Build with CMC" API Hackathon, Data & Visualisation track.
 
-**Live:** https://mettle-ten.vercel.app
+**Live:** https://trymettle.vercel.app
 
 ## Try it in 90 seconds
 
