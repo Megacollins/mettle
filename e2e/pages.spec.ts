@@ -133,6 +133,13 @@ test.describe("API page", () => {
   });
 });
 
+test("a page loads only the two fonts it needs up front", async ({ request }) => {
+  const res = await request.get("/method");
+  const sent = (await res.text()) + (res.headers().link ?? "");
+  const fonts = new Set(sent.match(/[\w-]+\.p\.[\w.-]+\.woff2/g));
+  expect(fonts.size).toBe(2);
+});
+
 test("method page states the rules", async ({ page }) => {
   await page.goto("/method");
   for (const term of ["Calm, 40", "Patience, 25", "Restraint, 20", "Sizing, 15"]) await expect(page.getByText(term, { exact: true })).toBeVisible();

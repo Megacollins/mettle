@@ -25,6 +25,7 @@
   --color-night-rise: #4db5a6;
 
   --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-note: var(--font-newsreader-italic), Georgia, serif;
   --font-sans: var(--font-schibsted), system-ui, sans-serif;
 
   /* Type scale: fluid for display sizes, fixed for reading and interface sizes. */
