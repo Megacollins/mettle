@@ -22,6 +22,7 @@ export function Progress({ accounts, email, signInFailed }: Props) {
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [saved, setSaved] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [gone, setGone] = useState(0);
 
   useEffect(() => {
     fetch("/api/runs", {
@@ -33,6 +34,7 @@ export function Progress({ accounts, email, signInFailed }: Props) {
       .then((d) => {
         setRuns(d.runs);
         setSaved(d.saved);
+        setGone(d.gone ?? 0);
       })
       .catch(() => setFailed(true));
   }, [email]);
@@ -44,6 +46,12 @@ export function Progress({ accounts, email, signInFailed }: Props) {
       <h1 className="max-w-[16ch] text-headline">{title(scored)}</h1>
       {failed && <p className="mt-6 text-ink-soft">Your runs couldn’t be loaded. Refresh to try again.</p>}
       {!runs && !failed && <p className="mt-6 text-ink-soft">Loading your runs…</p>}
+
+      {gone > 0 && (
+        <p className="mt-6 text-ink-soft">
+          {plural(gone, "older run")} can’t be shown, because the price history is no longer available.
+        </p>
+      )}
 
       {runs && !runs.length && (
         <>

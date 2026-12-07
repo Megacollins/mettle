@@ -19,6 +19,7 @@ import {
 import { computeDebrief, type Debrief } from "@/lib/debrief";
 import { explain } from "@/lib/explain";
 import { formatDate, formatGain, formatPrice, formatShare, formatShortDate, formatUsd } from "@/lib/format";
+import { ReplayError } from "@/lib/replay";
 
 const load = cache(computeDebrief);
 
@@ -34,10 +35,29 @@ export async function generateMetadata({ params }: PageProps<"/debrief/[token]">
   return { title, description, openGraph: { title, description, images }, twitter: { card: "summary_large_image", images } };
 }
 
+/** CoinMarketCap only goes back so far on our plan, so trying again won't bring these prices back. */
+function Gone() {
+  return (
+    <div className="page pt-16">
+      <h1 className="max-w-[18ch] text-headline">This debrief is too old to show.</h1>
+      <p className="mt-5 max-w-[48ch] font-serif text-lede text-ink-soft">
+        The price history for this replay is no longer available.
+      </p>
+      <Link href="/" className="btn mt-8">
+        Search for a coin
+      </Link>
+    </div>
+  );
+}
+
 export default async function DebriefPage({ params }: PageProps<"/debrief/[token]">) {
   const { token } = await params;
-  const d = await load(token);
+  const d = await load(token).catch((error) => {
+    if (error instanceof ReplayError) return "gone" as const;
+    throw error;
+  });
   if (!d) notFound();
+  if (d === "gone") return <Gone />;
 
   return (
     <PageMotion>

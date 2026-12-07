@@ -17,10 +17,12 @@ export async function POST(request: Request) {
 
   const runs = new Map<string, RunSummary>();
   let unreachable = false;
+  let gone = 0;
   const results = await Promise.all(
     parsed.data.tokens.map(async (token) => {
       const d = await computeDebrief(token).catch((error) => {
-        if (!(error instanceof ReplayError)) unreachable = true;
+        if (error instanceof ReplayError) gone++;
+        else unreachable = true;
         return null;
       });
       return d && summarise(d, token);
@@ -33,7 +35,7 @@ export async function POST(request: Request) {
   const supabase = await userClient();
   const user = supabase && (await supabase.auth.getUser()).data.user;
   const admin = adminClient();
-  if (!supabase || !user || !admin) return Response.json({ runs: [...runs.values()], saved: false });
+  if (!supabase || !user || !admin) return Response.json({ runs: [...runs.values()], saved: false, gone });
 
   // Oldest first, a millisecond apart, so the saved order matches the order they were played in.
   const now = Date.now();
