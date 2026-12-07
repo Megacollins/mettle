@@ -13,7 +13,7 @@ Built for the CoinMarketCap "Build with CMC" API Hackathon, Data & Visualisation
 1. On the front page, open a coin from "Tempting this week", or search `$STRK`.
 2. Read the red warning. It appears when a coin has risen sharply or is newly listed.
 3. Press **Practice with $100 first**, leave **Blind replay** on, and pick **The worst crash**.
-4. Buy, press **Play**, and wait. The replay stops by itself when the price has fallen hard. Sell everything.
+4. Buy, then press **Play**. The replay stops by itself when the price moves sharply, up or down. Keep pressing **Play** until it stops on a hard fall, then sell everything.
 5. Read the debrief.
 
 The **API** page runs real CoinMarketCap requests and shows the raw request and response.
