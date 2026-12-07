@@ -150,7 +150,7 @@ async function ClosingNote({ d }: { d: Debrief }) {
   const note = await explain(d);
   return (
     <figure className="mt-9 max-w-[56ch]">
-      <blockquote className="font-serif text-lede italic">{note.text}</blockquote>
+      <blockquote className="font-note text-lede italic">{note.text}</blockquote>
       <figcaption className="mt-3 text-note text-ink-faint">
         {note.by === "claude"
           ? "Written by Claude from the results on this page. It did none of the calculations."
@@ -214,17 +214,15 @@ function ScoreCard({ d }: { d: Debrief }) {
       </p>
       <dl className="mt-5 space-y-4">
         {d.score.parts.map((p) => (
-          <div key={p.key}>
-            <div className="flex justify-between">
-              <dt className="font-semibold">{SCORE_NAMES[p.key]}</dt>
-              <dd className="figures text-body">
-                {p.points} <span className="text-ink-faint">of {p.max}</span>
-              </dd>
-            </div>
-            <div className="mt-1 h-1.5 bg-paper-deep" aria-hidden>
+          <div key={p.key} className="grid grid-cols-[1fr_auto]">
+            <dt className="font-semibold">{SCORE_NAMES[p.key]}</dt>
+            <dd className="figures text-body">
+              {p.points} <span className="text-ink-faint">of {p.max}</span>
+            </dd>
+            <dd className="col-span-2 mt-1 h-1.5 bg-paper-deep" aria-hidden>
               <div className="grow h-full bg-ink" style={{ width: `${(p.points / p.max) * 100}%` }} />
-            </div>
-            <p className="mt-1.5 text-note text-ink-soft">{scoreReason(p)}</p>
+            </dd>
+            <dd className="col-span-2 mt-1.5 text-note text-ink-soft">{scoreReason(p)}</dd>
           </div>
         ))}
       </dl>

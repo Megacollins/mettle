@@ -3,7 +3,7 @@ import { expect, noSidewaysScroll, open, play, quick, test } from "./helpers";
 import { hold, pct, replay, usd, type Decision } from "./rules";
 
 const row = (page: Page, name: RegExp) => page.getByRole("row", { name }).locator("td").last();
-const figure = (page: Page, name: string) => page.locator("dl > div", { has: page.locator("dt", { hasText: new RegExp(`^${name}$`) }) }).locator("dd");
+const figure = (page: Page, name: string) => page.locator("dl > div", { has: page.locator("dt", { hasText: new RegExp(`^${name}$`) }) }).locator("dd").first();
 
 const RUNS: { name: string; slug: string; kind: string; decisions: Decision[] }[] = [
   { name: "buys everything and holds", slug: "nervos-network", kind: "recovery", decisions: [{ day: 0, side: "buy", pct: 100 }] },
@@ -57,6 +57,8 @@ for (const run of RUNS)
       await expect(row(page, /Bought Bitcoin on day 1 and held/)).toHaveText(usd(hold(same).value));
     }
     await expect(page.getByText(/^Written by /)).toBeVisible();
+    // A description list may only wrap its terms once, or screen readers lose the pairs.
+    expect(await page.locator("dl dt, dl dd").evaluateAll((l) => l.filter((e) => !e.matches("dl > *, dl > div > *")).length)).toBe(0);
     await noSidewaysScroll(page);
   });
 
