@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+/*
+ * Mettle design tokens.
+ * Paper and ink carry the page. Two accents only, and both mean something: `fall` and `rise`.
+ * The replay turns the lights down (`night`), and the debrief turns them back on.
+ */
+@theme {
+  --color-*: initial;
+  --color-paper: #f3ecdf;
+  --color-paper-deep: #e8decb;
+  --color-rule: #cdc1aa;
+  --color-ink: #1a1d26;
+  --color-ink-soft: #474850;
+  --color-ink-faint: #67625a;
+  --color-fall: #a93420;
+  --color-rise: #0a6a60;
+
+  --color-night: #13161d;
+  --color-night-raised: #20242e;
+  --color-night-rule: #3a3f4c;
+  --color-night-text: #f3ecdf;
+  --color-night-soft: #b3aea1;
+  --color-night-fall: #ee7259;
+  --color-night-rise: #4db5a6;
+
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+
+  /* Type scale: fluid for display sizes, fixed for reading and interface sizes. */
+  --text-*: initial;
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.45;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.45;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.6;
+  --text-lede: clamp(1.25rem, 1.1rem + 0.7vw, 1.5rem);
+  --text-lede--line-height: 1.4;
+  --text-title: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+  --text-title--line-height: 1.15;
+  --text-figure: clamp(2.25rem, 1.8rem + 2vw, 3.25rem);
+  --text-figure--line-height: 1;
+  --text-headline: clamp(2.5rem, 1.7rem + 3.8vw, 4.75rem);
+  --text-headline--line-height: 1;
+
+  --radius-*: initial;
+  --radius-sm: 3px;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply text-ui;
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+@utility figures {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+@utility page {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.125rem, 4vw, 3rem);
+}
+
+@utility link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.625rem 1.375rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 600;
+  text-align: center;
+  &:hover {
+    background: #343846;
+  }
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+@utility btn-quiet {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px currentColor;
+  &:hover {
+    background: var(--color-paper-deep);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
