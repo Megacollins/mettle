@@ -65,8 +65,8 @@ export function ScenarioPicker({ slug, choices }: { slug: string; choices: Choic
           {starting === "random" ? "Choosing…" : "Surprise me"}
         </span>
         <span className="mt-3 block max-w-[56ch] text-body text-night-soft">
-          The honest test. Naming a scenario tells you what’s coming. This doesn’t: it might crash, it might climb, it might
-          do nothing.
+          The honest test. Naming a scenario tells you what’s coming. This doesn’t. It might crash, it might climb, it
+          might do nothing.
         </span>
       </button>
 

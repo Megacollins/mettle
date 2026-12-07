@@ -25,7 +25,7 @@ export function mettleScore(candles: Candle[], sim: Simulation, lead: number): S
   if (!buys.length) return null;
 
   // Calm: lose the share of the position dumped into a sharp fall.
-  const panicked = sim.fills.filter((f) => isPanicSale(candles, f)).reduce((s, f) => s + f.pct / 100, 0);
+  const panicked = sim.fills.filter((f) => isPanicSale(candles, f, lead)).reduce((s, f) => s + f.pct / 100, 0);
   const tested = panicked > 0 || deepestHeld(candles, sim).depth >= BEHAVIOUR.panicDrop;
   const calm = tested ? SCORE.calm * (1 - clamp01(panicked)) : SCORE.calmUntested;
 

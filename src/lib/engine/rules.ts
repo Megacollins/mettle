@@ -8,7 +8,7 @@ export const SLIPPAGE = 0.001;
 export const DAY_MS = 86_400_000;
 
 export const BEHAVIOUR = {
-  /** Sold when the close was this far below the highest close of the last `panicLookback` days. */
+  /** Sold when the close was this far below the highest close of the last `panicLookback` days, counted from the first decision. */
   panicDrop: 0.2,
   panicLookback: 10,
   /** Bought when the close was this far above the close `chaseLookback` days earlier. */

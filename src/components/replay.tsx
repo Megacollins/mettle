@@ -278,7 +278,7 @@ function headline(v: ReplayView): { title: string; ask: string; alarm?: boolean 
   if (v.done) return { title: "That was the last day.", ask: v.blind ? "Now find out when this was, and how you did." : "Now see how you did." };
   if (v.day === 0) return { title: "Your $100 is waiting.", ask: "Put some in now, or press play and watch first." };
   if (v.pressure) return { ...pressureLine(v.pressure), alarm: v.pressure.kind !== "surge" };
-  if (v.fall < 0.005) return { title: "The highest it has been.", ask: v.account.invested ? "You’re in." : "You’re watching from the side." };
+  if (v.fall < 0.005) return { title: "The highest since you started.", ask: v.account.invested ? "You’re in." : "You’re watching from the side." };
   return {
     title: `Down ${formatShare(v.fall)} from the peak.`,
     ask: v.account.invested ? "You’re in." : "You’re watching from the side.",

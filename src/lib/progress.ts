@@ -49,7 +49,7 @@ export function achievements(runs: RunSummary[]): Achievement[] {
   const calm = (r: RunSummary) => r.calmTested && !r.labels.includes("panic_sold");
   return [
     {
-      name: "Held through a 40% drop",
+      name: "Held through a 40% fall",
       how: "Keep your coins through a fall of 40% or more.",
       earned: runs.some((r) => r.heldDepth >= 0.4),
     },

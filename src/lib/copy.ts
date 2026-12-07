@@ -89,7 +89,7 @@ export function scenarioBlurb(s: Scenario, dailyMove = s.move): string {
   const days = s.to - s.from + 1 - s.lead;
   switch (s.kind) {
     case "crash":
-      return `It lost ${formatShare(s.move)} in a few weeks. Find out what you do while it falls.`;
+      return `It fell ${formatShare(s.move)}. Find out what you do while it falls.`;
     case "rally":
       return `It rose ${formatShare(s.move)}. The hard part is when to get in, and whether you get out.`;
     case "recovery":
@@ -99,7 +99,7 @@ export function scenarioBlurb(s: Scenario, dailyMove = s.move): string {
     case "recent":
       return `The most recent ${days} days, up to yesterday.`;
     case "random":
-      return "We pick the stretch and don't tell you what happens. It might crash. It might do nothing.";
+      return "It might crash, it might climb, it might do nothing.";
   }
 }
 
@@ -126,7 +126,8 @@ export function headline(d: Debrief): string {
   if (panic) return d.value > d.holdValue ? "You sold in the fall. This time, it beat staying" : "You held until it hurt, then you sold";
   if (has(d, "overtraded")) return "You couldn’t leave it alone";
   if (has(d, "chased_rally")) return "You bought what had already gone up";
-  if (held) return `You sat through a ${formatShare(held.size)} fall`;
+  // Only quote the fall when they were in for all of it, so it matches the scenario card.
+  if (held) return held.size >= d.coinFall.depth - 1e-9 ? `You sat through a ${formatShare(held.size)} fall` : "You sat through the fall";
   if (has(d, "sold_before_recovery")) return "You left just before it climbed";
   return d.gain >= 0 ? "You kept a steady hand" : "A calm run, and a loss anyway";
 }
@@ -155,7 +156,7 @@ export function labelStory(l: Label, d: Debrief): string {
   const size = formatShare(l.size);
   switch (l.kind) {
     case "panic_sold":
-      return `You sold on ${on(l.days)}, when the price was already ${size} below its recent high. ${
+      return `You sold on ${on(l.days)}, when the price was already ${size} below its peak. ${
         d.value > d.holdValue
           ? "You ended better off than if you had held. The question is whether you had decided on that exit beforehand, or the fall decided for you."
           : "By then most of the damage was done, and selling made it permanent."

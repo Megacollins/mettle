@@ -15,10 +15,10 @@ const DAY_DROP = 0.15;
 const SURGE = 0.3;
 const QUIET_DAYS = 3;
 
-/** Fall from the highest close so far, and how many depth lines it has crossed. */
-export function fallAt(c: Candle[], day: number) {
-  let peak = 0;
-  for (let i = 0; i <= day; i++) if (c[i].c >= c[peak].c) peak = i;
+/** Fall from the highest close since the first decision, and how many depth lines it has crossed. */
+export function fallAt(c: Candle[], day: number, lead: number) {
+  let peak = lead - 1;
+  for (let i = peak; i <= day; i++) if (c[i].c >= c[peak].c) peak = i;
   const fall = 1 - c[day].c / c[peak].c;
   return { peak, fall, band: DEPTHS.filter((d) => fall >= d).length };
 }
@@ -27,9 +27,9 @@ const weekRise = (c: Candle[], day: number) => (day >= 7 ? c[day].c / c[day - 7]
 
 function detect(c: Candle[], day: number, lead: number): Pressure | null {
   if (day < lead) return null;
-  const { peak, fall, band } = fallAt(c, day);
+  const { peak, fall, band } = fallAt(c, day, lead);
   let deepest = 0;
-  for (let d = peak; d < day; d++) deepest = Math.max(deepest, fallAt(c, d).band);
+  for (let d = peak; d < day; d++) deepest = Math.max(deepest, fallAt(c, d, lead).band);
   if (band > deepest) return { kind: "drop", size: fall };
   const today = 1 - c[day].c / c[day - 1].c;
   if (today >= DAY_DROP) return { kind: "day_drop", size: today };

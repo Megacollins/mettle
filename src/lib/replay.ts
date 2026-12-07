@@ -23,7 +23,7 @@ export interface ReplayView {
   /** Days newly revealed by this response. Index prices in blind mode, USD otherwise. */
   candles: ViewCandle[];
   account: { value: number; cash: number; coins: number; invested: boolean };
-  /** Share below the highest close so far. */
+  /** Share below the highest close since the first decision. */
   fall: number;
   /** Every trade so far, oldest first. `day` is the day it filled. */
   trades: { side: Side; price: number; amount: number; day: number }[];
@@ -129,7 +129,7 @@ async function view(s: Session, revealFrom: number): Promise<ReplayView> {
       coins: sim.value - sim.cash,
       invested: sim.qty > 0,
     },
-    fall: fallAt(seen, s.cursor).fall,
+    fall: fallAt(seen, s.cursor, s.lead).fall,
     trades: sim.fills.map((f) => ({ side: f.side, price: price(f.price), amount: f.cash, day: toDay(f.fillDay) })),
     pressure: pressureAt(seen, s.cursor, s.lead),
     done: isFinished(s),

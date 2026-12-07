@@ -1,4 +1,5 @@
 import { BEHAVIOUR } from "./rules";
+import { fallAt } from "./pressure";
 import { maxDrawdown, type Simulation } from "./simulate";
 import type { Candle, Fill } from "./types";
 
@@ -18,9 +19,9 @@ export interface Label {
   size: number;
 }
 
-/** Fall from the highest close of the recent lookback, as seen on the decision day. */
-export function recentDrop(candles: Candle[], day: number): number {
-  const from = Math.max(0, day - BEHAVIOUR.panicLookback);
+/** Fall from the highest close of the recent lookback, as seen on the decision day. Falls before the first decision don't count. */
+function recentFall(candles: Candle[], day: number, lead: number): number {
+  const from = Math.max(lead - 1, day - BEHAVIOUR.panicLookback);
   const high = Math.max(...candles.slice(from, day + 1).map((c) => c.c));
   return 1 - candles[day].c / high;
 }
@@ -31,8 +32,8 @@ export function recentRise(candles: Candle[], day: number): number {
   return candles[day].c / base - 1;
 }
 
-export const isPanicSale = (candles: Candle[], f: Fill) =>
-  f.side === "sell" && recentDrop(candles, f.day) >= BEHAVIOUR.panicDrop;
+export const isPanicSale = (candles: Candle[], f: Fill, lead: number) =>
+  f.side === "sell" && recentFall(candles, f.day, lead) >= BEHAVIOUR.panicDrop;
 
 export const isChase = (candles: Candle[], f: Fill) =>
   f.side === "buy" && recentRise(candles, f.day) >= BEHAVIOUR.chaseRise;
@@ -85,7 +86,8 @@ export function labelBehaviour(candles: Candle[], sim: Simulation, lead: number)
   const add = (kind: LabelKind, hits: Fill[], size: (f: Fill) => number) => {
     if (hits.length) labels.push({ kind, days: hits.map((f) => f.day), size: Math.max(...hits.map(size)) });
   };
-  add("panic_sold", fills.filter((f) => isPanicSale(candles, f)), (f) => recentDrop(candles, f.day));
+  // The size shown is the fall the replay showed on the day of the sale.
+  add("panic_sold", fills.filter((f) => isPanicSale(candles, f, lead)), (f) => fallAt(candles, f.day, lead).fall);
   add(
     "sold_before_recovery",
     fills.filter((f) => f.side === "sell" && reboundAfter(candles, f) >= BEHAVIOUR.recoveryRise),

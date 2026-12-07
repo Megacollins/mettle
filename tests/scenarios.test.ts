@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pressureAt } from "@/lib/engine/pressure";
-import { biggestMove, deepestRecovery, detectScenarios, randomScenario } from "@/lib/engine/scenarios";
+import { biggestMove, deepestRecovery, detectScenarios, randomScenario, stretchFall } from "@/lib/engine/scenarios";
 import { afterSharpWeeks, countFalls, fallFacts, fomoCheck, riskLevel } from "@/lib/engine/stats";
 import { flat, fromCloses, ramp } from "./helpers";
 
@@ -31,6 +31,22 @@ describe("scenario detection", () => {
     expect(get("recovery").to).toBeGreaterThanOrEqual(78);
     const never = fromCloses([...flat(40), ...ramp(100, 40, 10), ...flat(80, 40)]);
     expect(detectScenarios(never).map((s) => s.kind)).not.toContain("recovery");
+  });
+
+  it("quotes the fall the player will actually see in the window", () => {
+    // Slides 30% slowly, then crashes: the fall from the peak is deeper than the crash alone.
+    const slide = fromCloses([...flat(60), ...ramp(100, 90, 8), ...ramp(90, 30, 40), ...ramp(30, 25, 12), ...flat(60, 25)]);
+    for (const data of [candles, slide])
+      for (const s of detectScenarios(data).filter((s) => s.kind === "crash" || s.kind === "recovery"))
+        expect(-s.move).toBeCloseTo(stretchFall(data, s), 9);
+  });
+
+  it("keeps an older, higher peak out of a recovery", () => {
+    // Falls from 200, then the recovery is 100 -> 50 -> 100.
+    const data = fromCloses([...flat(40, 200), ...ramp(200, 80, 3), 100, ...ramp(100, 50, 15), ...ramp(50, 100, 15), ...flat(40)]);
+    const s = detectScenarios(data).find((s) => s.kind === "recovery")!;
+    expect(s.move).toBeCloseTo(-0.5, 6);
+    expect(stretchFall(data, s)).toBeCloseTo(0.5, 6);
   });
 
   it("keeps every window inside the data", () => {
@@ -98,6 +114,12 @@ describe("pressure moments", () => {
   it("stops once at each new depth", () => {
     const stops = candles.slice(0, 60).flatMap((_, d) => pressureAt(candles, d, 5) ?? []);
     expect(stops.map((s) => s.kind)).toEqual(["drop", "drop", "drop"]);
+  });
+
+  it("measures from the first decision, not from days before it", () => {
+    const data = fromCloses([200, 200, 100, 100, 100, 79]);
+    expect(pressureAt(data, 5, 3)).toMatchObject({ kind: "drop" });
+    expect(pressureAt(data, 5, 3)!.size).toBeCloseTo(0.21, 9);
   });
 
   it("never looks ahead", () => {

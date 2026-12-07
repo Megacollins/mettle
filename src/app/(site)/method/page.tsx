@@ -35,7 +35,7 @@ export default function MethodPage() {
       <Section title="What we call what you did">
         <Terms
           items={[
-            [LABEL_NAMES.panic_sold, `You sold when the close was ${pct(B.panicDrop)} or more below the highest close of the previous ${B.panicLookback} days.`],
+            [LABEL_NAMES.panic_sold, `You sold when the close was ${pct(B.panicDrop)} or more below the highest close of the previous ${B.panicLookback} days, not counting days before your first decision.`],
             [LABEL_NAMES.sold_before_recovery, `Within ${B.recoveryLookahead} days of your sale, the price closed ${pct(B.recoveryRise)} or more above what you got.`],
             [LABEL_NAMES.chased_rally, `You bought when the price had risen ${pct(B.chaseRise)} or more in ${B.chaseLookback} days.`],
             [LABEL_NAMES.held_through, `You kept your coins through a fall of ${pct(B.heldDrop)} or more without selling any.`],
@@ -66,6 +66,10 @@ export default function MethodPage() {
           between two closes at most {SCENARIO.moveWindow} days apart. “Down, then back” is the deepest fall of{" "}
           {pct(SCENARIO.minRecoveryDrop)} or more that climbed back to {pct(SCENARIO.recoveredShare)} of its old peak. If a
           coin’s history doesn’t contain one of these, we don’t offer it.
+        </p>
+        <p>
+          A fall is always measured the same way: from the highest close since your first decision. The scenario list, the
+          replay, the debrief and the share card all use it, so they show the same figure for the same stretch.
         </p>
         <p>
           Your browser never receives a day before you reach it. In a blind replay it doesn’t receive dates or real prices

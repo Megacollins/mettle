@@ -26,7 +26,7 @@ describe("achievements", () => {
   it("need the behaviour itself, not a lucky result", () => {
     expect(earned([run({ value: 900 })])).toEqual([]);
     expect(earned([run({ heldDepth: 0.39 })])).toEqual([]);
-    expect(earned([run({ heldDepth: 0.4 })])).toEqual(["Held through a 40% drop"]);
+    expect(earned([run({ heldDepth: 0.4 })])).toEqual(["Held through a 40% fall"]);
   });
   it("count calm only when it was tested and kept", () => {
     const calm = run({ calmTested: true });

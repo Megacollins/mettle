@@ -40,7 +40,7 @@ export async function GET(_: Request, { params }: RouteContext<"/api/card/[token
         <span style={{ color: FAINT }}>{`${d.coin.name}, ${d.days} days${d.blind ? ", blind" : ""}`}</span>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 26, height: 210 }}>
-        <div style={{ display: "flex", fontFamily: "Serif", fontSize: 66, lineHeight: 1.04, letterSpacing: "-0.02em", maxWidth: 720, alignSelf: "flex-start" }}>
+        <div style={{ display: "flex", fontFamily: "Serif", fontSize: 66, lineHeight: 1.04, letterSpacing: "-0.02em", maxWidth: 720, textWrap: "balance", alignSelf: "flex-start" }}>
           {headline(d)}
         </div>
         {d.score && (

@@ -1,4 +1,5 @@
 import { DAY_MS, SCENARIO as S } from "./rules";
+import { maxDrawdown } from "./simulate";
 import { logReturns, stdev } from "./stats";
 import type { Candle, Scenario, ScenarioKind } from "./types";
 
@@ -20,6 +21,24 @@ function frame(
   if (to - begin + 1 < S.minPractice) return null;
   const from = Math.max(0, begin - S.lead);
   return { kind, from, to, lead: begin - from, move };
+}
+
+/** The fall every screen quotes for a stretch: from the highest close since the first decision. */
+export const stretchFall = (candles: Candle[], s: Pick<Scenario, "from" | "to" | "lead">) =>
+  maxDrawdown(candles.slice(s.from + s.lead - 1, s.to + 1).map((c) => c.c)).depth;
+
+/**
+ * Frames a recovery so that its fall is the biggest in the window. Without this, an older and
+ * higher peak could get in, and "it fell 80%, then climbed back" would not be true.
+ */
+function frameRecovery(candles: Candle[], rec: NonNullable<ReturnType<typeof deepestRecovery>>): Scenario | null {
+  let first = rec.peak;
+  while (first > 0 && rec.peak - first < 6 && candles[first - 1].c <= candles[rec.peak].c) first--;
+  for (const to of [rec.back + 5, rec.back]) {
+    const s = frame(candles, "recovery", first + 1, to, -rec.depth, S.maxRecoveryPractice);
+    if (s && stretchFall(candles, s) <= rec.depth + 1e-9) return s;
+  }
+  return null;
 }
 
 /** Largest close-to-close fall (or rise) completed within `S.moveWindow` days. */
@@ -76,15 +95,17 @@ export function detectScenarios(candles: Candle[]): Scenario[] {
   const offset = (at: number) => 8 + (Math.floor(candles[at].t / DAY_MS) % 9);
 
   const crash = biggestMove(candles, "fall");
-  if (-crash.move >= S.minCrash)
-    found.push(frame(candles, "crash", crash.start - offset(crash.start), crash.end + 18, crash.move));
+  if (-crash.move >= S.minCrash) {
+    const s = frame(candles, "crash", crash.start - offset(crash.start), crash.end + 18, crash.move);
+    found.push(s && { ...s, move: -stretchFall(candles, s) });
+  }
 
   const rally = biggestMove(candles, "rise");
   if (rally.move >= S.minRally)
     found.push(frame(candles, "rally", rally.start - offset(rally.start), rally.end + 18, rally.move));
 
   const rec = deepestRecovery(candles);
-  if (rec) found.push(frame(candles, "recovery", rec.peak - 5, rec.back + 5, -rec.depth, S.maxRecoveryPractice));
+  if (rec) found.push(frameRecovery(candles, rec));
 
   const vol = mostVolatile(candles);
   if (vol) found.push(frame(candles, "volatile", vol.start, vol.start + S.volatileDays - 1, vol.vol));

@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Choose a scenario" };
 const MISSING: Partial<Record<ScenarioKind, string>> = {
   crash: "no fall of 20% or more within 45 days",
   rally: "no rise of 30% or more within 45 days",
-  recovery: "no fall of 20% or more that it climbed back from",
+  recovery: "no clean fall of 20% or more that it climbed back from",
   volatile: "not enough days to compare one stretch with another",
 };
 

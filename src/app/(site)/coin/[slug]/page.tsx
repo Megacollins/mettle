@@ -138,7 +138,7 @@ export default async function CoinPage({ params }: PageProps<"/coin/[slug]">) {
         ) : daily === null ? (
           <div>
             <h2 className="text-title">Price history isn’t loading</h2>
-            <p className="mt-2 max-w-[50ch] text-ink-soft">CoinMarketCap didn’t answer in time. Reload the page in a moment to see how this coin has behaved.</p>
+            <p className="mt-2 max-w-[50ch] text-ink-soft">We couldn’t load the price data. This usually passes within a minute.</p>
           </div>
         ) : (
           <div>
