@@ -54,11 +54,11 @@ export async function computeDebrief(token: string): Promise<Debrief | null> {
   return s && isFinished(s) ? debriefFor(s) : null;
 }
 
-export async function debriefFor(s: Session): Promise<Debrief | null> {
+export async function debriefFor(s: Session, hurry = false): Promise<Debrief | null> {
   const [window, coin, btcAll, moods] = await Promise.all([
-    loadWindow(s),
+    loadWindow(s, hurry),
     findCoin({ id: s.coin }),
-    s.coin === BTC_ID ? null : getDaily(BTC_ID).catch(() => null),
+    s.coin === BTC_ID ? null : getDaily(BTC_ID, hurry).catch(() => null),
     getMoodHistory().catch((): Record<string, Mood> => ({})),
   ]);
   if (!coin) return null;

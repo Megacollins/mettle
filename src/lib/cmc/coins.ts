@@ -1,7 +1,7 @@
 import "server-only";
 import { DAY_MS } from "../engine/rules";
 import type { Candle } from "../engine/types";
-import { cached, once, readCache, writeCache } from "../store";
+import { cached, justFailed, noteFailure, once, readCache, soonOr, writeCache } from "../store";
 import { CmcError, cmcGet, PLAN_LIMIT } from "./client";
 import { mergeCandles, parseCandles, rankMatches, type Coin, type RawCandle } from "./parse";
 
@@ -248,16 +248,17 @@ export function historyLimit(): Promise<number> {
  * Every daily candle we can get for a coin, oldest first. The whole history is fetched once;
  * after that only missing days are requested and appended. Closed days never change, so the
  * cache keeps days that later slide out of the free plan's 365-day window.
+ * A replay needs its exact days, so it waits for them; `hurry` settles for stored ones when CMC is slow.
  */
-export async function getDaily(id: number): Promise<Candle[]> {
+export async function getDaily(id: number, hurry = false): Promise<Candle[]> {
   const key = `daily:${id}`;
   const hit = await readCache<History>(key);
   const lastClosed = Math.floor(Date.now() / DAY_MS) * DAY_MS - DAY_MS;
   const last = hit?.value.candles.at(-1)?.t ?? 0;
   // Up to date, or checked within the hour (a coin with no trades has no candle to wait for).
-  if (hit && (last >= lastClosed || Date.now() - hit.at < HOUR)) return hit.value.candles;
+  if (hit && (last >= lastClosed || Date.now() - hit.at < HOUR || justFailed(key))) return hit.value.candles;
 
-  return once(key, async () => {
+  const fresh = once(key, async () => {
     try {
       const limit = await historyLimit();
       const missing = Math.ceil((lastClosed - last) / DAY_MS);
@@ -268,8 +269,10 @@ export async function getDaily(id: number): Promise<Candle[]> {
       return candles;
     } catch (error) {
       if (!hit) throw error;
+      noteFailure(key);
       console.error(`Serving stored history for ${id}:`, (error as Error).message);
       return hit.value.candles;
     }
   });
+  return hurry && hit ? soonOr(fresh, hit.value.candles) : fresh;
 }

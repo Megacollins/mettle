@@ -68,6 +68,39 @@ describe.each(Object.entries(FAILURES))("when CoinMarketCap answers with %s", (_
   });
 });
 
+it("when CoinMarketCap hangs, yesterday's stored data is shown before the front page gives up", async () => {
+  const coins = await load();
+  answer = (url) => ok(url.pathname.includes("ohlcv") ? candles(365) : quote(3));
+  await Promise.all([coins.getMovers(), coins.getDaily(7)]);
+  vi.setSystemTime(Date.now() + 2 * DAY);
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  const started = Date.now();
+  const [movers, days] = await Promise.all([coins.getMovers(), coins.getDaily(7, true)]);
+  expect(movers.up).toHaveLength(1);
+  expect(days).toHaveLength(365);
+  expect(Date.now() - started).toBeLessThan(4000);
+});
+
+it("after a refusal, stored data is used for a while instead of asking again at once", async () => {
+  const coins = await load();
+  answer = (url) => ok(url.pathname.includes("ohlcv") ? candles(365) : quote(3));
+  await Promise.all([coins.getQuote(7), coins.getDaily(7)]);
+  vi.setSystemTime(Date.now() + 2 * DAY);
+  let asked = 0;
+  answer = () => {
+    asked++;
+    return FAILURES["403 plan limit"]();
+  };
+  const both = () => Promise.all([coins.getQuote(7), coins.getDaily(7)]);
+  await both();
+  const first = asked;
+  await both();
+  expect(asked).toBe(first);
+  vi.setSystemTime(Date.now() + 60_000);
+  await both();
+  expect(asked).toBeGreaterThan(first);
+});
+
 describe("figures shown as today's", () => {
   it("are dropped once they are a day old, rather than passed off as current", async () => {
     const { getMood } = await load();

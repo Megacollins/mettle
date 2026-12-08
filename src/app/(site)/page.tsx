@@ -26,7 +26,7 @@ interface Story {
 /** The best-known of this week's risers with a year of history and a real fall in it: temptation, with its past attached. */
 async function leadStory(movers: Mover[]): Promise<Story | null> {
   for (const mover of [...movers].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9))) {
-    const candles = await orNull(getDaily(mover.id));
+    const candles = await orNull(getDaily(mover.id, true));
     const facts = candles && candles.length > 300 ? fallFacts(candles) : null;
     // Skip coins so extreme that the chart would be a single spike.
     if (candles && facts && facts.worst.depth > 0.5 && facts.worst.depth < 0.95) return { mover, candles, facts };

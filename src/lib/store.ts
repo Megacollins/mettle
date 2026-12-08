@@ -74,14 +74,27 @@ export function once<T>(key: string, work: () => Promise<T>): Promise<T> {
   return job;
 }
 
-/** With a recent value in hand, wait this long for a newer one before showing what we have. */
-const PATIENCE = 2000;
-const RECENT = 60 * 60_000;
+/** After a failed refresh, show what we have for this long instead of asking again at once. */
+const REST = 30_000;
+const failures = new Map<string, number>();
+export const noteFailure = (key: string) => void failures.set(key, Date.now());
+export const justFailed = (key: string) => Date.now() - (failures.get(key) ?? 0) < REST;
+
+/** With a value in hand, wait this long for a newer one before showing what we have. */
+const PATIENCE = 2500;
+const waits = new WeakMap<Promise<unknown>, Promise<void>>();
+
+/** The wait belongs to the fetch, so asking again while it is still running doesn't start it over. */
+export function soonOr<T>(fresh: Promise<T>, stored: T): Promise<T> {
+  const wait = waits.get(fresh) ?? new Promise<void>((resolve) => setTimeout(resolve, PATIENCE));
+  waits.set(fresh, wait);
+  return Promise.race([fresh, wait.then(() => stored)]);
+}
 
 /**
  * Returns a value younger than `ttl`, fetching if needed. If the fetch fails, an old value beats
- * none, unless it is older than `keep`. If it is merely slow and we hold a recent value, that is
- * served while the fetch finishes.
+ * none, unless it is older than `keep`. If it is merely slow, the old value is served while the
+ * fetch finishes.
  */
 export async function cached<T>(key: string, ttl: number, fetcher: () => Promise<T>, keep = Infinity): Promise<T> {
   let hit = await readCache<T>(key);
@@ -91,7 +104,7 @@ export async function cached<T>(key: string, ttl: number, fetcher: () => Promise
     const shared = await readShared<T>(key);
     if (shared && shared.at > hit.at) memory.set(key, (hit = shared));
   }
-  if (hit && age() < ttl) return hit.value;
+  if (hit && (age() < ttl || (justFailed(key) && age() <= keep))) return hit.value;
 
   const stored = hit;
   const fresh = once(key, async () => {
@@ -101,10 +114,10 @@ export async function cached<T>(key: string, ttl: number, fetcher: () => Promise
       return value;
     } catch (error) {
       if (!stored || Date.now() - stored.at > keep) throw error;
+      noteFailure(key);
       console.error(`Serving stored ${key}:`, (error as Error).message);
       return stored.value;
     }
   });
-  if (!stored || age() > RECENT) return fresh;
-  return Promise.race([fresh, new Promise<T>((resolve) => setTimeout(() => resolve(stored.value), PATIENCE))]);
+  return !stored || age() > keep ? fresh : soonOr(fresh, stored.value);
 }

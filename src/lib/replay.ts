@@ -42,8 +42,8 @@ export interface ViewCandle {
   date?: string;
 }
 
-export async function loadWindow(s: Session): Promise<Candle[]> {
-  const all = await getDaily(s.coin);
+export async function loadWindow(s: Session, hurry = false): Promise<Candle[]> {
+  const all = await getDaily(s.coin, hurry);
   const from = all.findIndex((c) => c.t === s.start * DAY_MS);
   const window = from < 0 ? [] : all.slice(from, from + s.length);
   if (window.length !== s.length) throw new ReplayError("The price history for this replay is no longer available.");

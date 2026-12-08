@@ -1,5 +1,5 @@
 import "server-only";
-import { findCoin, getDaily } from "./cmc/coins";
+import { BTC_ID, findCoin, getDaily, getMoodHistory } from "./cmc/coins";
 import { headline, labelStory, LABEL_NAMES, pressureLine } from "./copy";
 import { debriefFor, type Debrief } from "./debrief";
 import { fallAt, pressureAt } from "./engine/pressure";
@@ -43,17 +43,16 @@ const NERVE = 0.3;
  * then sells everything when it hurts. Every figure comes from the same code as a real debrief.
  */
 export async function getSample(): Promise<Sample | null> {
-  for (const slug of COINS) {
-    const sample = await build(slug).catch(() => null);
-    if (sample) return sample;
-  }
-  return null;
+  // All at once, so a slow CMC isn't waited for again and again. The debrief needs the first two.
+  void Promise.allSettled([getDaily(BTC_ID, true), getMoodHistory()]);
+  const samples = await Promise.all(COINS.map((slug) => build(slug).catch(() => null)));
+  return samples.find((s) => s) ?? null;
 }
 
 async function build(slug: string): Promise<Sample | null> {
   const coin = await findCoin({ slug });
   if (!coin) return null;
-  const all = await getDaily(coin.id);
+  const all = await getDaily(coin.id, true);
   const s = detectScenarios(all).find((s) => s.kind === "recovery");
   if (!s) return null;
   const window = all.slice(s.from, s.to + 1);
@@ -76,7 +75,7 @@ async function build(slug: string): Promise<Sample | null> {
       { day: sold, side: "sell", pct: 100 },
     ],
   };
-  const d = await debriefFor(session);
+  const d = await debriefFor(session, true);
   const label = d?.labels.find((l) => l.kind === "panic_sold");
   if (!d?.score || !label || d.value >= d.holdValue) return null;
 
